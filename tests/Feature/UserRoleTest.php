@@ -6,9 +6,11 @@ namespace Tests\Feature;
 
 use App\Enums\UserRole;
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -33,6 +35,27 @@ class UserRoleTest extends TestCase
 
         $this->assertSame($expectedRoleNames, $roleNames);
         $this->assertCount(3, $roleNames);
+    }
+
+    public function test_database_seeder_creates_super_admin_idempotently_from_config(): void
+    {
+        config()->set('app.super_admin', [
+            'name' => 'Owner Renastour',
+            'email' => 'owner@renastour.com',
+            'password' => 'SecretPass123!',
+        ]);
+
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(1, User::query()->where('email', 'owner@renastour.com')->count());
+
+        $superAdmin = User::query()->where('email', 'owner@renastour.com')->firstOrFail();
+
+        $this->assertSame('Owner Renastour', $superAdmin->name);
+        $this->assertNotNull($superAdmin->email_verified_at);
+        $this->assertTrue(Hash::check('SecretPass123!', $superAdmin->password));
+        $this->assertTrue($superAdmin->isSuperAdmin());
     }
 
     public function test_user_factory_role_states_assign_expected_roles(): void

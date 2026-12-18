@@ -62,6 +62,12 @@ return [
 
     'coming_soon' => (bool) env('APP_COMING_SOON', true),
 
+    'super_admin' => [
+        'name' => (string) env('SUPER_ADMIN_NAME', 'Super Admin'),
+        'email' => (string) env('SUPER_ADMIN_EMAIL', 'test@example.com'),
+        'password' => (string) env('SUPER_ADMIN_PASSWORD', 'password'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
