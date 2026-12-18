@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class VisitorPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
     /**
      * @return array<string, array{0: string, 1: string}>
      */

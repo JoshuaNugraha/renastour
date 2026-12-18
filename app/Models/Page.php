@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\PageKey;
+use App\Models\Concerns\HasAuditUsers;
+use Database\Factories\PageFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable(['page', 'content'])]
+class Page extends Model
+{
+    /** @use HasFactory<PageFactory> */
+    use HasAuditUsers, HasFactory;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'page' => PageKey::class,
+            'content' => 'array',
+        ];
+    }
+}

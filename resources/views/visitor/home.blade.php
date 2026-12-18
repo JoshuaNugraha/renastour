@@ -8,71 +8,68 @@
     <!-- 1. HERO SLIDER + FLOATING TOUR FINDER -->
     <section class="v5-hero-wrap" aria-label="Destinasi Utama">
       <div class="v5-hero">
-        <div class="v5-slide active">
-          <img src="{{ asset('assets/images/singapore-hero.jpg') }}" alt="Marina Bay Sands Singapura" />
-          <div class="v5-slide-scrim"></div>
-          <div class="container v5-hero-content">
-            <div class="v5-hero-kicker">Singapura &bull; 4 Hari 3 Malam</div>
-            <h1 class="v5-hero-title">Singapore Iconic Discovery Bersama Keluarga</h1>
-            <p class="v5-hero-caption">
-              Terbang nyaman bersama Singapore Airlines menjelajahi Marina Bay Sands, Gardens by the Bay, Jewel Changi, dan Sentosa Island.
-            </p>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <a href="{{ route('visitor.tour-detail') }}" class="btn btn-gold">Lihat Detail Paket</a>
-              <a href="{{ route('visitor.tours') }}" class="btn btn-glass">Semua Paket Tour</a>
+        @foreach ($heroSlides as $heroIndex => $heroSlide)
+          <div class="v5-slide{{ $heroIndex === 0 ? ' active' : '' }}">
+            <img src="{{ $heroSlide['image_url'] }}" alt="{{ $heroSlide['image_alt'] }}" />
+            <div class="v5-slide-scrim"></div>
+            <div class="container v5-hero-content">
+              @if ($heroSlide['kicker'] !== null)
+                <div class="v5-hero-kicker">{{ $heroSlide['kicker'] }}</div>
+              @endif
+              @if ($heroIndex === 0)
+                <h1 class="v5-hero-title">{{ $heroSlide['title'] }}</h1>
+              @else
+                <h2 class="v5-hero-title">{{ $heroSlide['title'] }}</h2>
+              @endif
+              @if ($heroSlide['caption'] !== null)
+                <p class="v5-hero-caption">{{ $heroSlide['caption'] }}</p>
+              @endif
+              @if ($heroSlide['primary_button_url'] !== null || $heroSlide['secondary_button_url'] !== null)
+                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                  @if ($heroSlide['primary_button_url'] !== null && $heroSlide['primary_button_label'] !== null)
+                    <a
+                      href="{{ $heroSlide['primary_button_url'] }}"
+                      class="btn btn-gold"
+                      @if (! str_starts_with($heroSlide['primary_button_url'], '/')) target="_blank" rel="noopener" @endif
+                    >{{ $heroSlide['primary_button_label'] }}</a>
+                  @endif
+                  @if ($heroSlide['secondary_button_url'] !== null && $heroSlide['secondary_button_label'] !== null)
+                    <a
+                      href="{{ $heroSlide['secondary_button_url'] }}"
+                      class="btn btn-glass"
+                      @if (! str_starts_with($heroSlide['secondary_button_url'], '/')) target="_blank" rel="noopener" @endif
+                    >{{ $heroSlide['secondary_button_label'] }}</a>
+                  @endif
+                </div>
+              @endif
             </div>
           </div>
-        </div>
+        @endforeach
 
-        <div class="v5-slide">
-          <img src="{{ asset('assets/images/thailand-hero.jpg') }}" alt="Wat Arun Bangkok Thailand" />
-          <div class="v5-slide-scrim"></div>
-          <div class="container v5-hero-content">
-            <div class="v5-hero-kicker">Thailand &bull; 5 Hari 4 Malam</div>
-            <h1 class="v5-hero-title">Pesona Budaya Bangkok &amp; Pulau Tropis</h1>
-            <p class="v5-hero-caption">
-              Menyusuri tepi Chao Phraya di depan Wat Arun, wisata belanja malam, hingga jernihnya laguna toska Phi Phi Islands.
-            </p>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <a href="{{ route('visitor.tours', ['cat' => 'Thailand']) }}" class="btn btn-gold">Lihat Tour Thailand</a>
-              <a href="{{ route('visitor.gallery') }}" class="btn btn-glass">Gallery Perjalanan</a>
+        @if (count($heroSlides) > 1)
+          <div class="v5-hero-controls">
+            <div class="container v5-controls-row">
+              <div class="v5-dots" id="v5-dots" aria-label="Indikator slide">
+                @foreach ($heroSlides as $heroIndex => $heroSlide)
+                  <button
+                    type="button"
+                    class="v5-dot{{ $heroIndex === 0 ? ' active' : '' }}"
+                    data-s="{{ $heroIndex }}"
+                    aria-label="Slide {{ $heroIndex + 1 }}"
+                  ></button>
+                @endforeach
+              </div>
+              <div class="v5-arrows">
+                <button type="button" class="v5-arrow" id="v5-prev" aria-label="Slide sebelumnya">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                </button>
+                <button type="button" class="v5-arrow" id="v5-next" aria-label="Slide berikutnya">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-
-        <div class="v5-slide">
-          <img src="{{ asset('assets/images/vietnam-hero.jpg') }}" alt="Ha Long Bay Vietnam" />
-          <div class="v5-slide-scrim"></div>
-          <div class="container v5-hero-content">
-            <div class="v5-hero-kicker">Vietnam &bull; 5 Hari 4 Malam</div>
-            <h1 class="v5-hero-title">Pelayaran Ha Long Bay &amp; Lampion Hoi An</h1>
-            <p class="v5-hero-caption">
-              Nikmati pagi berkabut di antara tebing kapur zamrud Ha Long, jembatan tangan Da Nang, dan suasana hangat kota tua Hoi An.
-            </p>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <a href="{{ route('visitor.tours', ['cat' => 'Vietnam']) }}" class="btn btn-gold">Lihat Tour Vietnam</a>
-              <a href="{{ route('visitor.company-profile') }}" class="btn btn-glass">Tentang Renas Tour</a>
-            </div>
-          </div>
-        </div>
-
-        <div class="v5-hero-controls">
-          <div class="container v5-controls-row">
-            <div class="v5-dots" id="v5-dots" aria-label="Indikator slide">
-              <button type="button" class="v5-dot active" data-s="0" aria-label="Slide 1"></button>
-              <button type="button" class="v5-dot" data-s="1" aria-label="Slide 2"></button>
-              <button type="button" class="v5-dot" data-s="2" aria-label="Slide 3"></button>
-            </div>
-            <div class="v5-arrows">
-              <button type="button" class="v5-arrow" id="v5-prev" aria-label="Slide sebelumnya">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
-              </button>
-              <button type="button" class="v5-arrow" id="v5-next" aria-label="Slide berikutnya">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </button>
-            </div>
-          </div>
-        </div>
+        @endif
       </div>
 
       <!-- Floating Tour Finder -->
@@ -117,27 +114,34 @@
 
         <!-- 3 Quick Destination Portals -->
         <div class="portal-grid">
-          <a href="{{ route('visitor.tours', ['cat' => 'Singapore']) }}" class="portal-card">
-            <img src="{{ asset('assets/images/singapore-jewel.jpg') }}" alt="Tour Singapore" />
-            <div>
-              <strong>Singapore</strong>
-              <span>Marina Bay, Jewel &amp; Sentosa</span>
-            </div>
-          </a>
-          <a href="{{ route('visitor.tours', ['cat' => 'Thailand']) }}" class="portal-card">
-            <img src="{{ asset('assets/images/thailand-island.jpg') }}" alt="Tour Thailand" />
-            <div>
-              <strong>Thailand</strong>
-              <span>Bangkok, Pattaya &amp; Phi Phi</span>
-            </div>
-          </a>
-          <a href="{{ route('visitor.tours', ['cat' => 'Vietnam']) }}" class="portal-card">
-            <img src="{{ asset('assets/images/vietnam-hoian.jpg') }}" alt="Tour Vietnam" />
-            <div>
-              <strong>Vietnam</strong>
-              <span>Ha Long, Da Nang &amp; Hoi An</span>
-            </div>
-          </a>
+          @foreach ($portalItems as $portalItem)
+            <a
+              href="{{ $portalItem['href'] }}"
+              class="portal-card{{ $portalItem['type'] === 'cta' ? ' portal-card--cta portal-card--cta-'.$portalItem['variant'] : '' }}"
+              data-portal-type="{{ $portalItem['type'] }}"
+              @if ($portalItem['external']) target="_blank" rel="noopener" @endif
+            >
+              @if ($portalItem['image_url'] !== null)
+                <img src="{{ $portalItem['image_url'] }}" alt="{{ $portalItem['image_alt'] }}" />
+              @else
+                <div class="portal-card-media" aria-hidden="true">
+                  @if ($portalItem['icon'] === 'compass')
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+                  @elseif ($portalItem['icon'] === 'whatsapp')
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+                  @elseif ($portalItem['icon'] === 'gallery')
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                  @else
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                  @endif
+                </div>
+              @endif
+              <div>
+                <strong>{{ $portalItem['title'] }}</strong>
+                <span>{{ $portalItem['subtitle'] }}</span>
+              </div>
+            </a>
+          @endforeach
         </div>
       </div>
     </section>
@@ -177,48 +181,49 @@
     </section>
 
     <!-- 3. EDUKASI TOUR — FULL-WIDTH WARM SAND-GOLD BAND -->
-    <section class="edu-band">
-      <div class="container">
-        <div class="sec-header">
-          <div>
-            <h2 class="sec-title">Panduan Singkat Sebelum <span>Berangkat</span></h2>
-            <p class="sec-sub">Tiga hal penting agar liburan luar negeri Anda berlangsung santai dan tanpa kendala.</p>
+    @if ($eduBand['items'] !== [])
+      <section class="edu-band">
+        <div class="container">
+          <div class="sec-header">
+            <div>
+              <h2 class="sec-title">
+                {{ $eduBand['title'] }}
+                @if ($eduBand['title_highlight'] !== null)
+                  <span>{{ $eduBand['title_highlight'] }}</span>
+                @endif
+              </h2>
+              @if ($eduBand['subtitle'] !== null)
+                <p class="sec-sub">{{ $eduBand['subtitle'] }}</p>
+              @endif
+            </div>
+          </div>
+
+          <div class="edu-grid">
+            @foreach ($eduBand['items'] as $eduItem)
+              <article class="edu-card">
+                <div class="edu-icon" aria-hidden="true">
+                  @if ($eduItem['icon'] === 'sun')
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
+                  @elseif ($eduItem['icon'] === 'plane')
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                  @elseif ($eduItem['icon'] === 'luggage')
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="12" height="14" rx="2"></rect><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                  @elseif ($eduItem['icon'] === 'shield')
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><polyline points="9 12 11 14 15 10"></polyline></svg>
+                  @elseif ($eduItem['icon'] === 'wallet')
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12V8H6a2 2 0 0 1-2-2c0-1.1.9-2 2-2h12v4"></path><path d="M4 6v12c0 1.1.9 2 2 2h14v-4"></path><path d="M18 12a2 2 0 0 0 0 4h4v-4h-4z"></path></svg>
+                  @else
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><circle cx="12" cy="11" r="3"></circle><line x1="8" y1="18" x2="16" y2="18"></line></svg>
+                  @endif
+                </div>
+                <h3>{{ $eduItem['title'] }}</h3>
+                <p>{{ $eduItem['description'] }}</p>
+              </article>
+            @endforeach
           </div>
         </div>
-
-        <div class="edu-grid">
-          <article class="edu-card">
-            <div class="edu-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><circle cx="12" cy="11" r="3"></circle><line x1="8" y1="18" x2="16" y2="18"></line></svg>
-            </div>
-            <h3>Paspor &amp; Bebas Visa ASEAN</h3>
-            <p>
-              Pastikan masa berlaku paspor minimal 6 bulan dari tanggal pulang. Wisatawan Indonesia menikmati bebas visa wisata hingga 30 hari ke Singapura, Thailand, dan Vietnam.
-            </p>
-          </article>
-
-          <article class="edu-card">
-            <div class="edu-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line></svg>
-            </div>
-            <h3>Waktu Terbaik Berkunjung</h3>
-            <p>
-              Periode November–Maret menawarkan udara sejuk di Thailand dan Vietnam Utara, sedangkan Singapura nyaman dikunjungi sepanjang tahun dengan atraksi indoor dan outdoor yang lengkap.
-            </p>
-          </article>
-
-          <article class="edu-card">
-            <div class="edu-icon" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"></path><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-            </div>
-            <h3>Cek Maskapai &amp; Rute Harian</h3>
-            <p>
-              Seluruh paket Renas Tour mencantumkan maskapai, lokasi hotel strategis, dan jadwal harian secara transparan sehingga perjalanan keluarga terasa santai tanpa terburu-buru.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
+      </section>
+    @endif
 
     <!-- 4. CTA — SUNLIT AZURE BANNER -->
     <section class="section">
@@ -231,7 +236,7 @@
             </p>
             <div style="display: flex; gap: 12px; flex-wrap: wrap;">
               <a href="{{ route('visitor.tours') }}" class="btn btn-gold">Jelajahi Paket Tour</a>
-              <a href="https://wa.me/6281288009911?text=Halo%20Renas%20Tour%2C%20saya%20ingin%20konsultasi%20tour." target="_blank" rel="noopener" class="btn btn-glass">Chat WhatsApp</a>
+              <a href="{{ $homeWhatsappUrl }}" target="_blank" rel="noopener" class="btn btn-glass">Chat WhatsApp</a>
             </div>
           </div>
 
@@ -243,57 +248,44 @@
     </section>
 
     <!-- 5. TESTIMONY — FULL-WIDTH SOFT SKY-MIST BAND -->
-    <section class="testi-band">
-      <div class="container">
-        <div class="sec-header" style="justify-content: center; text-align: center;">
-          <div>
-            <h2 class="sec-title">Cerita Hangat dari <span>Peserta Tour</span></h2>
-            <p class="sec-sub" style="margin: 8px auto 0;">Pengalaman nyata para pelanggan yang telah menjelajahi Asia Tenggara bersama tim kami.</p>
+    @if ($testimonies['items'] !== [])
+      <section class="testi-band">
+        <div class="container">
+          <div class="sec-header" style="justify-content: center; text-align: center;">
+            <div>
+              <h2 class="sec-title">
+                {{ $testimonies['title'] }}
+                @if ($testimonies['title_highlight'] !== null)
+                  <span>{{ $testimonies['title_highlight'] }}</span>
+                @endif
+              </h2>
+              @if ($testimonies['subtitle'] !== null)
+                <p class="sec-sub" style="margin: 8px auto 0;">{{ $testimonies['subtitle'] }}</p>
+              @endif
+            </div>
+          </div>
+
+          <div class="testi-grid">
+            @foreach ($testimonies['items'] as $testimony)
+              <article class="testi-card">
+                <p class="testi-quote">{{ $testimony['quote'] }}</p>
+                <div class="testi-person">
+                  <div class="testi-avatar{{ in_array($testimony['avatar_tone'], ['gold', 'twilight'], true) ? ' testi-avatar--'.$testimony['avatar_tone'] : '' }}">
+                    {{ $testimony['initials'] }}
+                  </div>
+                  <div>
+                    <strong style="display: block; font-size: 0.94rem; color: var(--twilight);">{{ $testimony['name'] }}</strong>
+                    @if ($testimony['tour_label'] !== null)
+                      <span style="font-size: 0.8rem; color: var(--ink-muted);">{{ $testimony['tour_label'] }}</span>
+                    @endif
+                  </div>
+                </div>
+              </article>
+            @endforeach
           </div>
         </div>
-
-        <div class="testi-grid">
-          <article class="testi-card">
-            <p class="testi-quote">
-              Itinerary Singapura 4 hari terasa pas sekali untuk orang tua dan anak-anak. Hotel sangat dekat MRT, jadwal santai, dan tour leader sabar mendampingi dari bandara.
-            </p>
-            <div class="testi-person">
-              <div class="testi-avatar">DR</div>
-              <div>
-                <strong style="display: block; font-size: 0.94rem; color: var(--twilight);">Dina Rahmawati</strong>
-                <span style="font-size: 0.8rem; color: var(--ink-muted);">Singapore Iconic Discovery 4H3M</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="testi-card">
-            <p class="testi-quote">
-              Pelayaran di Ha Long Bay dan suasana malam penuh lampion di Hoi An sangat memukau. Semua jadwal makan teratur dan sangat sesuai di lidah keluarga kami.
-            </p>
-            <div class="testi-person">
-              <div class="testi-avatar" style="background: var(--gold); color: var(--twilight);">BP</div>
-              <div>
-                <strong style="display: block; font-size: 0.94rem; color: var(--twilight);">Budi Prakoso</strong>
-                <span style="font-size: 0.8rem; color: var(--ink-muted);">Hanoi &amp; Ha Long Bay Cruise 5H4M</span>
-              </div>
-            </div>
-          </article>
-
-          <article class="testi-card">
-            <p class="testi-quote">
-              Company outing ke Bangkok dan Pattaya berjalan sangat lancar. Mulai dari urusan bagasi, bus wisata yang nyaman, hingga waktu belanja semua tertata rapi.
-            </p>
-            <div class="testi-person">
-              <div class="testi-avatar" style="background: var(--twilight);">NS</div>
-              <div>
-                <strong style="display: block; font-size: 0.94rem; color: var(--twilight);">Nadia Salsabila</strong>
-                <span style="font-size: 0.8rem; color: var(--ink-muted);">Bangkok &amp; Pattaya Golden Heritage</span>
-              </div>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
+      </section>
+    @endif
   </main>
 @endsection
 
@@ -303,15 +295,19 @@
     (function initV5Hero() {
       const slides = document.querySelectorAll('.v5-slide');
       const dots = document.querySelectorAll('#v5-dots .v5-dot');
+      const prevBtn = document.getElementById('v5-prev');
+      const nextBtn = document.getElementById('v5-next');
+      if (slides.length <= 1) return;
+
       let cur = 0;
       let timer;
 
       function go(n) {
         slides[cur].classList.remove('active');
-        dots[cur].classList.remove('active');
+        if (dots[cur]) dots[cur].classList.remove('active');
         cur = (n + slides.length) % slides.length;
         slides[cur].classList.add('active');
-        dots[cur].classList.add('active');
+        if (dots[cur]) dots[cur].classList.add('active');
       }
 
       function auto() {
@@ -320,8 +316,8 @@
       }
 
       dots.forEach((b) => b.addEventListener('click', () => { go(Number(b.dataset.s)); auto(); }));
-      document.getElementById('v5-prev').addEventListener('click', () => { go(cur - 1); auto(); });
-      document.getElementById('v5-next').addEventListener('click', () => { go(cur + 1); auto(); });
+      if (prevBtn) prevBtn.addEventListener('click', () => { go(cur - 1); auto(); });
+      if (nextBtn) nextBtn.addEventListener('click', () => { go(cur + 1); auto(); });
       auto();
     })();
 

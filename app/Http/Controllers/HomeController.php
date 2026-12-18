@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\HomeSettingService;
+use App\Services\SettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,9 +14,24 @@ class HomeController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(SettingService $settingService, HomeSettingService $homeSettingService): View
     {
-        return view('visitor.home');
+        $siteSetting = $settingService->getCurrent();
+        $homePage = $homeSettingService->getHomePage();
+        $homeWhatsappUrl = $settingService->buildWhatsappUrl(
+            $siteSetting,
+            'Halo Renas Tour, saya ingin konsultasi tour.',
+        );
+
+        return view('visitor.home', [
+            'siteSetting' => $siteSetting,
+            'siteSettingPayload' => $settingService->formatVisitorPayload($siteSetting),
+            'homeWhatsappUrl' => $homeWhatsappUrl,
+            'heroSlides' => $homeSettingService->getVisitorHeroes($homePage),
+            'portalItems' => $homeSettingService->getVisitorPortalItems($homePage, $homeWhatsappUrl),
+            'eduBand' => $homeSettingService->getVisitorEduBand($homePage),
+            'testimonies' => $homeSettingService->getVisitorTestimonies($homePage),
+        ]);
     }
 
     /**

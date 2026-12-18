@@ -1,5 +1,5 @@
 /* ==========================================================================
-   RENAS TOUR v5 — Shared Sunlit Header, Twilight Footer & WhatsApp Float
+   RENAS TOUR v5 — Shared Sunlit Header & WhatsApp Float
    ========================================================================== */
 
 (function initV5Layout() {
@@ -13,6 +13,17 @@
     companyProfile: '/company-profile',
     logo: '/assets/logo.jpg'
   };
+
+  const defaultSettings = {
+    whatsapp_url: 'https://wa.me/6281288009911?text=Halo%20Renas%20Tour%2C%20saya%20ingin%20konsultasi%20paket%20tour.'
+  };
+  const settings = Object.assign({}, defaultSettings, window.RENAS_SETTINGS || {});
+
+  function safeHttpUrl(value) {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+  }
 
   const navItems = [
     { id: 'home', label: 'Home', href: routes.home },
@@ -68,74 +79,9 @@
     });
   }
 
-  // 2. Shared Footer
-  const footer = document.getElementById('site-footer');
-  if (footer) {
-    footer.className = 'v5-footer';
-    footer.innerHTML = `
-      <div class="container">
-        <div class="v5-footer-grid">
-          <div>
-            <img src="${routes.logo}" alt="Logo Renas Tour" />
-            <p style="font-size: 0.91rem; color: rgba(255,255,255,0.72); max-width: 300px;">
-              Renas Tour menghadirkan perjalanan luar negeri yang hangat, nyaman, dan terencana rapi ke Singapura, Thailand, serta Vietnam.
-            </p>
-          </div>
-
-          <div>
-            <h4>Navigasi</h4>
-            <ul>
-              <li><a href="${routes.home}">Home</a></li>
-              <li><a href="${routes.tours}">Paket Tour</a></li>
-              <li><a href="${routes.gallery}">Gallery</a></li>
-              <li><a href="${routes.companyProfile}">Company Profile</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4>Destinasi Populer</h4>
-            <ul>
-              <li><a href="${routes.tours}?cat=Singapore">Singapore</a></li>
-              <li><a href="${routes.tours}?cat=Thailand">Thailand</a></li>
-              <li><a href="${routes.tours}?cat=Vietnam">Vietnam</a></li>
-              <li><a href="${routes.tourDetail}">Singapore Iconic 4H3M</a></li>
-            </ul>
-          </div>
-
-          <div>
-            <h4>Hubungi Kami</h4>
-            <ul>
-              <li>Jl. Jenderal Sudirman Kav. 45, Jakarta Selatan</li>
-              <li>+62 812-8800-9911 (WhatsApp)</li>
-              <li>halo@renastour.id</li>
-              <li>Senin – Sabtu, 09.00 – 18.00 WIB</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="v5-pay-strip">
-          <span>Metode Pembayaran Resmi:</span>
-          <div class="v5-banks">
-            <span>BCA</span>
-            <span>MANDIRI</span>
-            <span>BNI</span>
-            <span>QRIS</span>
-            <span>VISA</span>
-            <span>MASTERCARD</span>
-          </div>
-        </div>
-
-        <div class="v5-footer-bot">
-          <span>&copy; 2026 PT Renas Tour &amp; Travel. Seluruh hak cipta dilindungi.</span>
-          <span>Singapura &bull; Thailand &bull; Vietnam</span>
-        </div>
-      </div>
-    `;
-  }
-
-  // 3. Floating WhatsApp Button (Every page, bottom-right)
+  // 2. Floating WhatsApp Button (Every page, bottom-right)
   const wa = document.createElement('a');
-  wa.href = 'https://wa.me/6281288009911?text=Halo%20Renas%20Tour%2C%20saya%20ingin%20konsultasi%20paket%20tour.';
+  wa.href = safeHttpUrl(settings.whatsapp_url) || defaultSettings.whatsapp_url;
   wa.target = '_blank';
   wa.rel = 'noopener';
   wa.className = 'wa-float';

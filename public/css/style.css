@@ -542,6 +542,37 @@ button, input, select {
   flex-shrink: 0;
 }
 
+.portal-card-media {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--sky-mist);
+  color: var(--azure);
+}
+
+.portal-card--cta-azure {
+  background: linear-gradient(135deg, var(--sky-mist) 0%, var(--surface) 100%);
+  border-color: rgba(30, 100, 168, 0.22);
+}
+
+.portal-card--cta-azure .portal-card-media {
+  background: linear-gradient(135deg, var(--azure) 0%, var(--azure-light) 100%);
+  color: var(--white);
+}
+
+.portal-card--cta-gold {
+  background: linear-gradient(135deg, var(--gold-soft) 0%, var(--surface) 100%);
+  border-color: rgba(229, 155, 35, 0.34);
+}
+
+.portal-card--cta-gold .portal-card-media {
+  background: var(--gold);
+  color: var(--twilight);
+}
+
 .portal-card strong {
   display: block;
   font-family: var(--font-display);
@@ -905,6 +936,16 @@ button, input, select {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.testi-avatar--gold {
+  background: var(--gold);
+  color: var(--twilight);
+}
+
+.testi-avatar--twilight {
+  background: var(--twilight);
+  color: var(--white);
 }
 
 /* ==========================================================================
@@ -1703,7 +1744,8 @@ button, input, select {
     gap: 8px;
     border-radius: 16px;
   }
-  .portal-card img {
+  .portal-card img,
+  .portal-card-media {
     width: 100%;
     height: auto;
     aspect-ratio: 4 / 3;

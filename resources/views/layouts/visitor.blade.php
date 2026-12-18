@@ -14,7 +14,99 @@
 
   @yield('content')
 
-  <footer id="site-footer"></footer>
+  @php
+    $footerNav = $footerPayload['navigation'];
+    $footerDestinations = $footerPayload['destinations'];
+    $footerContact = $footerPayload['contact'];
+    $footerPayment = $footerPayload['payment'];
+    $footerBottom = $footerPayload['bottom'];
+  @endphp
+
+  <footer id="site-footer" class="v5-footer">
+    <div class="container">
+      <div class="v5-footer-grid">
+        <div>
+          <img src="{{ asset('assets/logo.jpg') }}" alt="Logo Renas Tour" />
+          <p style="font-size: 0.91rem; color: rgba(255,255,255,0.72); max-width: 300px;">
+            {{ $siteSettingPayload['about_us'] }}
+          </p>
+        </div>
+
+        <div>
+          @if ($footerNav['items'] !== [])
+            <h4>{{ $footerNav['title'] }}</h4>
+            <ul>
+              @foreach ($footerNav['items'] as $navLink)
+                <li>
+                  <a
+                    href="{{ $navLink['url'] }}"
+                    @if ($navLink['is_external']) target="_blank" rel="noopener" @endif
+                  >{{ $navLink['label'] }}</a>
+                </li>
+              @endforeach
+            </ul>
+          @endif
+        </div>
+
+        <div>
+          @if ($footerDestinations['items'] !== [])
+            <h4>{{ $footerDestinations['title'] }}</h4>
+            <ul>
+              @foreach ($footerDestinations['items'] as $destinationLink)
+                <li>
+                  <a
+                    href="{{ $destinationLink['url'] }}"
+                    @if ($destinationLink['is_external']) target="_blank" rel="noopener" @endif
+                  >{{ $destinationLink['label'] }}</a>
+                </li>
+              @endforeach
+            </ul>
+          @endif
+        </div>
+
+        <div>
+          <h4>{{ $footerContact['title'] }}</h4>
+          <ul>
+            <li>
+              @if ($siteSettingPayload['maps'] !== null)
+                <a href="{{ $siteSettingPayload['maps'] }}" target="_blank" rel="noopener">{{ $siteSettingPayload['address'] }}</a>
+              @else
+                {{ $siteSettingPayload['address'] }}
+              @endif
+            </li>
+            <li>{{ $siteSettingPayload['whatsapp'] }} (WhatsApp)</li>
+            @if ($siteSettingPayload['phone'] !== null)
+              <li>{{ $siteSettingPayload['phone'] }}</li>
+            @endif
+            <li>{{ $siteSettingPayload['email'] }}</li>
+            @if ($footerContact['operating_hours'] !== null)
+              <li>{{ $footerContact['operating_hours'] }}</li>
+            @endif
+          </ul>
+        </div>
+      </div>
+
+      @if ($footerPayment['methods'] !== [])
+        <div class="v5-pay-strip">
+          @if ($footerPayment['label'] !== null)
+            <span>{{ $footerPayment['label'] }}</span>
+          @endif
+          <div class="v5-banks">
+            @foreach ($footerPayment['methods'] as $paymentMethod)
+              <span>{{ $paymentMethod }}</span>
+            @endforeach
+          </div>
+        </div>
+      @endif
+
+      <div class="v5-footer-bot">
+        <span>{{ $footerBottom['copyright_text'] }}</span>
+        @if ($footerBottom['tagline'] !== null)
+          <span>{{ $footerBottom['tagline'] }}</span>
+        @endif
+      </div>
+    </div>
+  </footer>
 
   <script>
     window.RENAS_ROUTES = {
@@ -26,6 +118,7 @@
       companyProfile: @json(route('visitor.company-profile')),
       logo: @json(asset('assets/logo.jpg'))
     };
+    window.RENAS_SETTINGS = @json($siteSettingPayload ?? []);
   </script>
   <script src="{{ asset('js/data.js') }}"></script>
   <script src="{{ asset('js/layout.js') }}"></script>
