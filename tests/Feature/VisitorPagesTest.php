@@ -9,6 +9,13 @@ use Tests\TestCase;
 
 class VisitorPagesTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('app.coming_soon', false);
+    }
+
     /**
      * @return array<string, array{0: string, 1: string}>
      */

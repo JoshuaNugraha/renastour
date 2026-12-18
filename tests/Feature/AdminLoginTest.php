@@ -16,6 +16,13 @@ class AdminLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config()->set('app.coming_soon', false);
+    }
+
     public function test_guest_visiting_admin_root_redirects_to_admin_login(): void
     {
         $adminDomain = (string) config('app.admin_domain');

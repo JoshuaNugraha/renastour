@@ -60,6 +60,8 @@ return [
 
     'admin_domain' => (string) (env('APP_ADMIN_DOMAIN') ?: 'admin.'.preg_replace('/^www\./i', '', $appDomain)),
 
+    'coming_soon' => (bool) env('APP_COMING_SOON', true),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

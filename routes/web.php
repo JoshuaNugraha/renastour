@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\ComingSoonController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
@@ -17,4 +18,5 @@ Route::domain((string) config('app.domain'))->group(function (): void {
     Route::get('/payment', [PaymentController::class, 'index'])->name('visitor.payment');
     Route::get('/gallery', [GalleryController::class, 'index'])->name('visitor.gallery');
     Route::get('/company-profile', [CompanyProfileController::class, 'index'])->name('visitor.company-profile');
+    Route::get('/coming-soon', [ComingSoonController::class, 'index'])->name('coming-soon');
 });
