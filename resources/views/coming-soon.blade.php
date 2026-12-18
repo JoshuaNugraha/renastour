@@ -290,7 +290,7 @@
     <div class="info">
       <div class="pill"><i aria-hidden="true"></i>Segera Lepas Landas</div>
       <h1 class="coming-soon">Coming Soon</h1>
-      <p class="sub">Website Renas Tour sedang disiapkan. Singapura, Thailand &amp; Vietnam menanti Anda.</p>
+      <p class="sub">Website Renas Tour sedang disiapkan. Beragam destinasi impian menanti perjalanan Anda.</p>
 
       <div class="copy">&copy; 2026 Renas Tour</div>
     </div>
