@@ -27,6 +27,7 @@
 
 ## 2. Arsitektur & Struktur Kode
 
+- **Resource Controller Wajib:** Setiap Controller baru wajib dibuat menggunakan Artisan dengan flag `--resource`: `php artisan make:controller NamaController --resource` (misalnya `HomeController`, `TourController`, `TourDetailController`).
 - **Form Request Wajib:** Setiap endpoint yang menerima input dari user wajib menggunakan `FormRequest` (`app/Http/Requests/`) untuk validasi dan otorisasi. Dilarang melakukan validasi langsung di dalam Controller menggunakan `$request->validate(...)`.
 - **Service Layer Wajib:** Pisahkan *business logic*, transaksi database (`DB::transaction`), kalkulasi kompleks, dan integrasi pihak ketiga ke dalam Service class di `app/Services/` (contoh: `BookingService`). Controller harus tetap tipis (*thin controller*)—hanya menerima `FormRequest`, memanggil Service, lalu mengembalikan Response/View.
 - **Enum Wajib:** Gunakan PHP Backed Enum di `app/Enums/` untuk semua nilai status, tipe, peran, atau kategori yang bersifat tetap (contoh: `enum BookingStatus: string`). Dilarang menggunakan *magic string* atau *magic number* untuk status/tipe di Controller, Service, maupun Model.
