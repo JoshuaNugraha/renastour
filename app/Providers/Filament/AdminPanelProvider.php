@@ -30,6 +30,7 @@ class AdminPanelProvider extends PanelProvider
             ->domain((string) config('app.admin_domain'))
             ->path('')
             ->homeUrl(fn (): string => Dashboard::getUrl())
+            ->favicon(asset('assets/logo.jpg'))
             ->login()
             ->colors([
                 'primary' => Color::Amber,
