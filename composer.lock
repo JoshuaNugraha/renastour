@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "26f5f99189041071d024e79f39d6446b",
+    "content-hash": "0767ff948273e01eabbd6df09e365160",
     "packages": [
         {
             "name": "anourvalar/eloquent-serialize",
@@ -1557,6 +1557,43 @@
                 "source": "https://github.com/filamentphp/filament"
             },
             "time": "2026-11-30T15:59:42+00:00"
+        },
+        {
+            "name": "filament/spatie-laravel-media-library-plugin",
+            "version": "v5.12.4",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/filamentphp/spatie-laravel-media-library-plugin.git",
+                "reference": "7fb91fe96fc532bb9ccc7d131c68ea051019bc9c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/filamentphp/spatie-laravel-media-library-plugin/zipball/7fb91fe96fc532bb9ccc7d131c68ea051019bc9c",
+                "reference": "7fb91fe96fc532bb9ccc7d131c68ea051019bc9c",
+                "shasum": ""
+            },
+            "require": {
+                "filament/support": "self.version",
+                "php": "^8.2",
+                "spatie/laravel-medialibrary": "^11.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Filament\\": "src"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Filament support for `spatie/laravel-medialibrary`.",
+            "homepage": "https://github.com/filamentphp/filament",
+            "support": {
+                "issues": "https://github.com/filamentphp/filament/issues",
+                "source": "https://github.com/filamentphp/filament"
+            },
+            "time": "2026-11-28T21:57:45+00:00"
         },
         {
             "name": "filament/support",

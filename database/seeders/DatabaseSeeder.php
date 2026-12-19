@@ -23,6 +23,9 @@ class DatabaseSeeder extends Seeder
             TourCategorySeeder::class,
             TourSeeder::class,
             TourVariantSeeder::class,
+            ItinerarySeeder::class,
+            TourPhotoSeeder::class,
+            TourSeoSeeder::class,
             HomePageSeeder::class,
             FooterPageSeeder::class,
         ]);

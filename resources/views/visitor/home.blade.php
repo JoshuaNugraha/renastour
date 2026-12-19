@@ -10,7 +10,12 @@
       <div class="v5-hero">
         @foreach ($heroSlides as $heroIndex => $heroSlide)
           <div class="v5-slide{{ $heroIndex === 0 ? ' active' : '' }}">
-            <img src="{{ $heroSlide['image_url'] }}" alt="{{ $heroSlide['image_alt'] }}" />
+            <img
+              src="{{ $heroSlide['image_url'] }}"
+              alt="{{ $heroSlide['image_alt'] }}"
+              loading="{{ $heroIndex === 0 ? 'eager' : 'lazy' }}"
+              fetchpriority="{{ $heroIndex === 0 ? 'high' : 'auto' }}"
+            />
             <div class="v5-slide-scrim"></div>
             <div class="container v5-hero-content">
               @if ($heroSlide['kicker'] !== null)
@@ -23,24 +28,6 @@
               @endif
               @if ($heroSlide['caption'] !== null)
                 <p class="v5-hero-caption">{{ $heroSlide['caption'] }}</p>
-              @endif
-              @if ($heroSlide['primary_button_url'] !== null || $heroSlide['secondary_button_url'] !== null)
-                <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-                  @if ($heroSlide['primary_button_url'] !== null && $heroSlide['primary_button_label'] !== null)
-                    <a
-                      href="{{ $heroSlide['primary_button_url'] }}"
-                      class="btn btn-gold"
-                      @if (! str_starts_with($heroSlide['primary_button_url'], '/')) target="_blank" rel="noopener" @endif
-                    >{{ $heroSlide['primary_button_label'] }}</a>
-                  @endif
-                  @if ($heroSlide['secondary_button_url'] !== null && $heroSlide['secondary_button_label'] !== null)
-                    <a
-                      href="{{ $heroSlide['secondary_button_url'] }}"
-                      class="btn btn-glass"
-                      @if (! str_starts_with($heroSlide['secondary_button_url'], '/')) target="_blank" rel="noopener" @endif
-                    >{{ $heroSlide['secondary_button_label'] }}</a>
-                  @endif
-                </div>
               @endif
             </div>
           </div>

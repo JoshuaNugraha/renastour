@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VisitorTourFilterRequest;
+use App\Services\VisitorTourService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,9 +14,17 @@ class TourController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(VisitorTourFilterRequest $request, VisitorTourService $visitorTourService): View
     {
-        return view('visitor.tours');
+        $catalog = $visitorTourService->getCatalogData($request->filterParams());
+        $selectedCategory = $catalog['selected_category'];
+
+        return view('visitor.tours', [
+            'catalog' => $catalog,
+            'seoModel' => $selectedCategory,
+            'seoData' => $selectedCategory === null ? $visitorTourService->buildCatalogSeoData($catalog) : null,
+            'seoImageAlt' => $selectedCategory?->getSeoImageAlt(),
+        ]);
     }
 
     /**

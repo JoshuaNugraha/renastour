@@ -7,12 +7,14 @@ namespace Tests\Feature;
 use App\Enums\AvatarTone;
 use App\Enums\EduIcon;
 use App\Enums\PageKey;
+use App\Enums\SeoRobots;
 use App\Filament\Resources\Settings\Pages\EditSetting;
+use App\Models\HomeHero;
 use App\Models\Page;
 use App\Models\TourCategory;
 use App\Models\User;
-use App\Rules\SafeLinkUrl;
 use App\Services\HomeSettingService;
+use App\Services\SeoService;
 use Database\Seeders\HomeEduBandSeeder;
 use Database\Seeders\HomeHeroSeeder;
 use Database\Seeders\HomePageSeeder;
@@ -23,9 +25,12 @@ use Filament\Facades\Filament;
 use Filament\Forms\Components\Repeater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Tests\TestCase;
 
 class HomeSettingTest extends TestCase
@@ -56,25 +61,43 @@ class HomeSettingTest extends TestCase
         $this->assertSame($creator->id, $category->create_by);
     }
 
-    public function test_home_page_seeder_seeds_heroes_images_and_portal_categories_without_overwriting_edits(): void
+    public function test_home_page_seeder_seeds_heroes_spatie_media_seo_and_portal_categories_without_overwriting_edits(): void
     {
         $this->seed(TourCategorySeeder::class);
         $this->seed(HomePageSeeder::class);
 
         $homePage = Page::query()->where('page', PageKey::Home)->firstOrFail();
         $content = $homePage->content;
+        $heroes = $homePage->homeHeroes()->with(['media', 'seo'])->get();
 
         $this->assertSame(1, Page::query()->where('page', PageKey::Home)->count());
-        $this->assertCount(3, $content['heroes']);
+        $this->assertCount(3, $heroes);
         $this->assertCount(3, $content['portal_categories']);
+        $this->assertSame(3, Media::query()->where('model_type', HomeHero::class)->count());
+        $this->assertSame(3, DB::table('seo')->where('model_type', HomeHero::class)->count());
+        $this->assertTrue(File::exists(public_path('assets/images/singapore-hero.jpg')));
 
-        foreach (HomeSettingService::DEFAULT_HEROES as $hero) {
-            Storage::disk('public')->assertExists(HomeSettingService::HERO_STORAGE_DIRECTORY.'/'.$hero['asset_file']);
+        foreach ($heroes as $index => $hero) {
+            $expectedHero = HomeSettingService::DEFAULT_HEROES[$index];
+            $media = $hero->getHeroMedia();
+
+            $this->assertNotNull($media);
+            $this->assertSame($expectedHero['title'], $hero->title);
+            $this->assertSame($expectedHero['image_alt'], $media->getCustomProperty('alt'));
+            $mediaPath = ltrim($media->getPathRelativeToRoot(), '/');
+            Storage::disk('public')->assertExists($mediaPath);
+
+            $this->assertSame($expectedHero['title'], $hero->seo->title);
+            $this->assertSame(SeoService::DEFAULT_AUTHOR, $hero->seo->author);
+            $this->assertSame(SeoRobots::IndexFollow->value, $hero->seo->robots);
+            $this->assertSame($mediaPath, $hero->seo->image);
+            $this->assertSame(route('visitor.home'), $hero->seo->getAttributes()['canonical_url']);
         }
 
+        $firstHero = $heroes->first();
+        $firstHero->update(['title' => 'Hero Custom Dipertahankan']);
         $homePage->update([
             'content' => [
-                'heroes' => [],
                 'portal_categories' => [null, null, null],
             ],
         ]);
@@ -82,7 +105,9 @@ class HomeSettingTest extends TestCase
         $this->seed(HomePageSeeder::class);
 
         $homePage->refresh();
-        $this->assertSame([], $homePage->content['heroes']);
+        $this->assertSame(3, HomeHero::query()->count());
+        $this->assertSame('Hero Custom Dipertahankan', $firstHero->refresh()->title);
+        $this->assertSame('Hero Custom Dipertahankan', $firstHero->seo->title);
         $this->assertSame([null, null, null], $homePage->content['portal_categories']);
     }
 
@@ -97,7 +122,7 @@ class HomeSettingTest extends TestCase
             ->assertOk();
 
         $schema = $component->instance()->getSchema('form');
-        $heroesRepeater = $schema->getFlatComponents(withHidden: true)['heroes'] ?? null;
+        $heroesRepeater = $schema->getFlatComponents(withHidden: true)['homeHeroes'] ?? null;
         $portalRepeater = $schema->getFlatComponents(withHidden: true)['portal_items'] ?? null;
 
         $this->assertInstanceOf(Repeater::class, $heroesRepeater);
@@ -105,6 +130,12 @@ class HomeSettingTest extends TestCase
         $this->assertTrue($heroesRepeater->isDeletable());
         $this->assertTrue($heroesRepeater->isReorderable());
         $this->assertTrue($heroesRepeater->isReorderableWithDragAndDrop());
+
+        $flatComponents = $schema->getFlatComponents(withHidden: true);
+        $this->assertArrayNotHasKey('homeHeroes.primary_button_label', $flatComponents);
+        $this->assertArrayNotHasKey('homeHeroes.primary_button_url', $flatComponents);
+        $this->assertArrayNotHasKey('homeHeroes.secondary_button_label', $flatComponents);
+        $this->assertArrayNotHasKey('homeHeroes.secondary_button_url', $flatComponents);
 
         $this->assertInstanceOf(Repeater::class, $portalRepeater);
         $this->assertFalse($portalRepeater->isAddable());
@@ -114,67 +145,74 @@ class HomeSettingTest extends TestCase
         $this->assertSame(3, $portalRepeater->getMaxItems());
     }
 
-    public function test_super_admin_can_add_edit_reorder_and_delete_heroes_and_cleans_up_removed_images(): void
+    public function test_super_admin_can_add_edit_reorder_and_delete_home_heroes_with_spatie_media_and_auto_seo(): void
     {
         $superAdmin = User::factory()->superAdmin()->create();
-
-        Storage::disk('public')->put('home-heroes/first.jpg', 'first-bytes');
-        Storage::disk('public')->put('home-heroes/second.jpg', 'second-bytes');
-
-        $homePage = Page::factory()->create([
-            'page' => PageKey::Home,
+        $homePage = Page::factory()->home()->create([
             'content' => [
-                'heroes' => [
-                    [
-                        'sequence' => 1,
-                        'image' => 'home-heroes/first.jpg',
-                        'title' => 'Hero Pertama',
-                        'kicker' => 'Kicker 1',
-                        'caption' => 'Caption 1',
-                        'image_alt' => 'Alt 1',
-                        'primary_button_label' => 'Lihat',
-                        'primary_button_url' => '/tours',
-                        'secondary_button_label' => null,
-                        'secondary_button_url' => null,
-                    ],
-                    [
-                        'sequence' => 2,
-                        'image' => 'home-heroes/second.jpg',
-                        'title' => 'Hero Kedua',
-                        'kicker' => 'Kicker 2',
-                        'caption' => 'Caption 2',
-                        'image_alt' => 'Alt 2',
-                        'primary_button_label' => null,
-                        'primary_button_url' => null,
-                        'secondary_button_label' => null,
-                        'secondary_button_url' => null,
-                    ],
-                ],
                 'portal_categories' => [null, null, null],
             ],
         ]);
+
+        $firstHero = HomeHero::factory()->create([
+            'page_id' => $homePage->id,
+            'sequence' => 1,
+            'title' => 'Hero Pertama',
+            'kicker' => 'Kicker 1',
+            'caption' => 'Caption 1',
+            'image_alt' => 'Alt 1',
+            'primary_button_label' => 'Lihat',
+            'primary_button_url' => '/tours',
+        ]);
+        $firstHeroMedia = $firstHero
+            ->addMedia(public_path('assets/images/singapore-hero.jpg'))
+            ->preservingOriginal()
+            ->toMediaCollection(HomeHero::MEDIA_COLLECTION, 'public');
+        $firstMediaPath = ltrim($firstHeroMedia->getPathRelativeToRoot(), '/');
+
+        $secondHero = HomeHero::factory()->create([
+            'page_id' => $homePage->id,
+            'sequence' => 2,
+            'title' => 'Hero Kedua',
+            'kicker' => 'Kicker 2',
+            'caption' => 'Caption 2',
+            'image_alt' => 'Alt 2',
+        ]);
+        $secondHeroMedia = $secondHero
+            ->addMedia(public_path('assets/images/thailand-hero.jpg'))
+            ->preservingOriginal()
+            ->toMediaCollection(HomeHero::MEDIA_COLLECTION, 'public');
+        $secondMediaPath = ltrim($secondHeroMedia->getPathRelativeToRoot(), '/');
 
         $this->actingAs($superAdmin);
 
         $undoRepeaterFake = Repeater::fake();
 
         try {
-            $newUpload = UploadedFile::fake()->image('third.jpg', 1200, 600);
+            $newUpload = UploadedFile::fake()->image('third-hero.jpg', 1200, 600);
 
             $component = Livewire::test(EditSetting::class, ['record' => $homePage->id])
-                ->assertOk()
+                ->assertOk();
+
+            /** @var array<string, mixed> $initialHeroes */
+            $initialHeroes = $component->get('data.homeHeroes');
+            $initialKeys = array_keys($initialHeroes);
+            $this->assertCount(2, $initialKeys);
+            [$firstKey, $secondKey] = $initialKeys;
+
+            $component
                 ->callAction(
-                    TestAction::make('reorder')->schemaComponent('heroes'),
-                    arguments: ['items' => ['1', '0']],
+                    TestAction::make('reorder')->schemaComponent('homeHeroes'),
+                    arguments: ['items' => [$secondKey, $firstKey]],
                 )
                 ->callAction(
-                    TestAction::make('delete')->schemaComponent('heroes'),
-                    arguments: ['item' => '0'],
+                    TestAction::make('delete')->schemaComponent('homeHeroes'),
+                    arguments: ['item' => $firstKey],
                 )
-                ->callAction(TestAction::make('add')->schemaComponent('heroes'));
+                ->callAction(TestAction::make('add')->schemaComponent('homeHeroes'));
 
             /** @var array<string, mixed> $hydratedHeroes */
-            $hydratedHeroes = $component->get('data.heroes');
+            $hydratedHeroes = $component->get('data.homeHeroes');
             $heroKeys = array_keys($hydratedHeroes);
             $this->assertCount(2, $heroKeys);
 
@@ -182,14 +220,14 @@ class HomeSettingTest extends TestCase
 
             $component
                 ->fillForm([
-                    "heroes.{$reorderedSecondKey}.title" => 'Hero Kedua (Diedit)',
-                    "heroes.{$reorderedSecondKey}.kicker" => 'Promo Baru',
-                    "heroes.{$reorderedSecondKey}.caption" => 'Deskripsi diperbarui',
-                    "heroes.{$reorderedSecondKey}.image_alt" => 'Alt Kedua',
-                    "heroes.{$reorderedSecondKey}.primary_button_label" => 'Jelajahi',
-                    "heroes.{$reorderedSecondKey}.primary_button_url" => '/gallery',
-                    "heroes.{$addedThirdKey}.image" => $newUpload,
-                    "heroes.{$addedThirdKey}.title" => 'Hero Ketiga (Baru)',
+                    "homeHeroes.{$reorderedSecondKey}.title" => 'Hero Kedua (Diedit)',
+                    "homeHeroes.{$reorderedSecondKey}.kicker" => 'Promo Baru',
+                    "homeHeroes.{$reorderedSecondKey}.caption" => 'Deskripsi hero kedua diperbarui untuk SEO otomatis.',
+                    "homeHeroes.{$reorderedSecondKey}.image_alt" => 'Alt Kedua Diperbarui',
+                    "homeHeroes.{$addedThirdKey}.image" => $newUpload,
+                    "homeHeroes.{$addedThirdKey}.title" => 'Hero Ketiga (Baru)',
+                    "homeHeroes.{$addedThirdKey}.caption" => 'Petualangan baru di Asia bersama keluarga.',
+                    "homeHeroes.{$addedThirdKey}.image_alt" => 'Panorama Hero Ketiga',
                 ])
                 ->call('save')
                 ->assertHasNoFormErrors()
@@ -198,19 +236,38 @@ class HomeSettingTest extends TestCase
             $undoRepeaterFake();
         }
 
-        $homePage = Page::query()->where('page', PageKey::Home)->firstOrFail();
-        $savedHeroes = $homePage->content['heroes'];
+        $savedHeroes = HomeHero::query()
+            ->with(['media', 'seo'])
+            ->where('page_id', $homePage->id)
+            ->orderBy('sequence')
+            ->get();
 
-        $this->assertSame($superAdmin->id, $homePage->update_by);
         $this->assertCount(2, $savedHeroes);
-        $this->assertSame(1, $savedHeroes[0]['sequence']);
-        $this->assertSame('Hero Kedua (Diedit)', $savedHeroes[0]['title']);
-        $this->assertSame(2, $savedHeroes[1]['sequence']);
-        $this->assertSame('Hero Ketiga (Baru)', $savedHeroes[1]['title']);
 
-        Storage::disk('public')->assertMissing('home-heroes/first.jpg');
-        Storage::disk('public')->assertExists('home-heroes/second.jpg');
-        Storage::disk('public')->assertExists($savedHeroes[1]['image']);
+        $this->assertSame(1, $savedHeroes[0]->sequence);
+        $this->assertSame('Hero Kedua (Diedit)', $savedHeroes[0]->title);
+        $this->assertSame($superAdmin->id, $savedHeroes[0]->update_by);
+        $this->assertSame('Hero Kedua (Diedit)', $savedHeroes[0]->seo->title);
+        $this->assertSame('Deskripsi hero kedua diperbarui untuk SEO otomatis.', $savedHeroes[0]->seo->description);
+        $this->assertSame($secondMediaPath, $savedHeroes[0]->seo->image);
+        $this->assertSame('Alt Kedua Diperbarui', $savedHeroes[0]->getHeroMedia()?->getCustomProperty('alt'));
+
+        $this->assertSame(2, $savedHeroes[1]->sequence);
+        $this->assertSame('Hero Ketiga (Baru)', $savedHeroes[1]->title);
+        $this->assertSame($superAdmin->id, $savedHeroes[1]->create_by);
+        $thirdMedia = $savedHeroes[1]->getHeroMedia();
+        $this->assertNotNull($thirdMedia);
+        $thirdMediaPath = ltrim($thirdMedia->getPathRelativeToRoot(), '/');
+        $this->assertSame('Hero Ketiga (Baru)', $savedHeroes[1]->seo->title);
+        $this->assertSame('Petualangan baru di Asia bersama keluarga.', $savedHeroes[1]->seo->description);
+        $this->assertSame($thirdMediaPath, $savedHeroes[1]->seo->image);
+        $this->assertSame('Panorama Hero Ketiga', $thirdMedia->getCustomProperty('alt'));
+
+        $this->assertDatabaseMissing('home_heroes', ['id' => $firstHero->id]);
+        $this->assertDatabaseMissing('seo', ['model_type' => HomeHero::class, 'model_id' => $firstHero->id]);
+        Storage::disk('public')->assertMissing($firstMediaPath);
+        Storage::disk('public')->assertExists($secondMediaPath);
+        Storage::disk('public')->assertExists($thirdMediaPath);
     }
 
     /**
@@ -222,22 +279,12 @@ class HomeSettingTest extends TestCase
             'missing title' => [
                 true,
                 ['title' => ''],
-                ['heroes.0.title' => 'required'],
+                ['homeHeroes.0.title' => 'required'],
             ],
             'missing image' => [
                 false,
                 ['image' => [], 'title' => 'Valid Title'],
-                ['heroes.0.image' => 'required'],
-            ],
-            'javascript primary url' => [
-                true,
-                ['title' => 'Valid Title', 'primary_button_url' => 'javascript:alert(1)'],
-                ['heroes.0.primary_button_url' => SafeLinkUrl::class],
-            ],
-            'protocol relative secondary url' => [
-                true,
-                ['title' => 'Valid Title', 'secondary_button_url' => '//evil.example/phish'],
-                ['heroes.0.secondary_button_url' => SafeLinkUrl::class],
+                ['homeHeroes.0.image' => 'required'],
             ],
         ];
     }
@@ -258,16 +305,16 @@ class HomeSettingTest extends TestCase
 
         try {
             $component = Livewire::test(EditSetting::class, ['record' => $homePage->id])
-                ->callAction(TestAction::make('add')->schemaComponent('heroes'));
+                ->callAction(TestAction::make('add')->schemaComponent('homeHeroes'));
 
             $formData = [];
 
             foreach ($heroPayload as $field => $value) {
-                $formData["heroes.0.{$field}"] = $value;
+                $formData["homeHeroes.0.{$field}"] = $value;
             }
 
             if ($attachValidImage) {
-                $formData['heroes.0.image'] = UploadedFile::fake()->image('hero.jpg', 1200, 600);
+                $formData['homeHeroes.0.image'] = UploadedFile::fake()->image('hero.jpg', 1200, 600);
             }
 
             $component
@@ -420,50 +467,56 @@ class HomeSettingTest extends TestCase
         $response->assertSee('portal-card-media', false);
     }
 
-    public function test_home_renders_heroes_in_saved_order_hides_controls_for_single_slide_and_sanitizes_urls(): void
+    public function test_home_renders_heroes_in_saved_order_hides_controls_for_single_slide_omits_buttons_and_renders_seo(): void
     {
         $mainDomain = (string) config('app.domain');
 
         $homePage = Page::factory()->create([
             'page' => PageKey::Home,
             'content' => [
-                'heroes' => [
-                    [
-                        'sequence' => 1,
-                        'image' => 'home-heroes/second.jpg',
-                        'title' => 'Slide Urutan Pertama',
-                        'primary_button_label' => 'Bahaya',
-                        'primary_button_url' => 'javascript:alert(1)',
-                    ],
-                ],
                 'portal_categories' => [null, null, null],
             ],
         ]);
+
+        $firstHero = HomeHero::factory()->create([
+            'page_id' => $homePage->id,
+            'sequence' => 1,
+            'title' => 'Slide Urutan Pertama',
+            'caption' => 'Deskripsi SEO utama untuk halaman Home Renas Tour.',
+            'image_alt' => 'Alt Gambar Hero Pertama',
+            'primary_button_label' => 'Tombol Lama',
+            'primary_button_url' => '/tours',
+            'secondary_button_label' => 'Tombol Sekunder Lama',
+            'secondary_button_url' => '/gallery',
+        ]);
+        $firstHeroMedia = $firstHero
+            ->addMedia(public_path('assets/images/thailand-hero.jpg'))
+            ->preservingOriginal()
+            ->toMediaCollection(HomeHero::MEDIA_COLLECTION, 'public');
 
         $singleResponse = $this->get("http://{$mainDomain}/");
         $singleResponse->assertOk();
         $singleResponse->assertSee('<h1 class="v5-hero-title">Slide Urutan Pertama</h1>', false);
+        $singleResponse->assertSee($firstHeroMedia->getUrl(), false);
+        $singleResponse->assertSee('<title>Slide Urutan Pertama — Renas Tour</title>', false);
+        $singleResponse->assertSee('Deskripsi SEO utama untuk halaman Home Renas Tour.');
+        $singleResponse->assertSee('<meta property="og:image:alt" content="Alt Gambar Hero Pertama" />', false);
+        $singleResponse->assertSee('"@type":"WebPage"', false);
         $singleResponse->assertDontSee('v5-hero-controls', false);
-        $singleResponse->assertDontSee('javascript:alert(1)', false);
-        $singleResponse->assertDontSee('Bahaya');
+        $singleResponse->assertDontSee('Tombol Lama');
+        $singleResponse->assertDontSee('Tombol Sekunder Lama');
 
-        $homePage->update([
-            'content' => [
-                'heroes' => [
-                    [
-                        'sequence' => 1,
-                        'image' => 'home-heroes/second.jpg',
-                        'title' => 'Slide Urutan Pertama',
-                    ],
-                    [
-                        'sequence' => 2,
-                        'image' => 'home-heroes/first.jpg',
-                        'title' => 'Slide Urutan Kedua',
-                    ],
-                ],
-                'portal_categories' => [null, null, null],
-            ],
+        $secondHero = HomeHero::factory()->create([
+            'page_id' => $homePage->id,
+            'sequence' => 2,
+            'title' => 'Slide Urutan Kedua',
+            'caption' => 'Deskripsi kedua.',
+            'image_alt' => 'Alt Gambar Hero Kedua',
         ]);
+        $secondHero
+            ->addMedia(public_path('assets/images/singapore-hero.jpg'))
+            ->preservingOriginal()
+            ->toMediaCollection(HomeHero::MEDIA_COLLECTION, 'public');
 
         $multiResponse = $this->get("http://{$mainDomain}/");
         $multiResponse->assertOk();
@@ -480,13 +533,12 @@ class HomeSettingTest extends TestCase
 
         $homePage = Page::query()->where('page', PageKey::Home)->firstOrFail();
         $this->assertCount(3, $homePage->content['edu_band']['items']);
-        $this->assertArrayNotHasKey('heroes', $homePage->content);
+        $this->assertSame(0, HomeHero::query()->count());
         $this->assertArrayNotHasKey('testimonies', $homePage->content);
 
         $mainDomain = (string) config('app.domain');
         $this->get("http://{$mainDomain}/")
             ->assertOk()
-            ->assertSee('Singapore Iconic Discovery Bersama Keluarga')
             ->assertSee('Paspor &amp; Bebas Visa ASEAN', false)
             ->assertSee('Dina Rahmawati');
 
@@ -503,8 +555,13 @@ class HomeSettingTest extends TestCase
         $this->seed(HomeTestimonySeeder::class);
 
         $homePage->refresh();
-        $this->assertCount(3, $homePage->content['heroes']);
+        $this->assertSame(3, $homePage->homeHeroes()->count());
+        $this->assertSame(3, DB::table('seo')->where('model_type', HomeHero::class)->count());
         $this->assertCount(3, $homePage->content['testimonies']['items']);
+
+        $this->get("http://{$mainDomain}/")
+            ->assertOk()
+            ->assertSee('Singapore Iconic Discovery Bersama Keluarga');
     }
 
     public function test_super_admin_can_manage_and_reorder_edu_band_and_testimonies_in_edit_setting(): void

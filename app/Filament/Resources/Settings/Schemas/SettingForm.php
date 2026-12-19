@@ -7,15 +7,15 @@ namespace App\Filament\Resources\Settings\Schemas;
 use App\Enums\AvatarTone;
 use App\Enums\EduIcon;
 use App\Enums\PageKey;
+use App\Models\HomeHero;
 use App\Models\Page;
 use App\Models\TourCategory;
 use App\Rules\SafeLinkUrl;
 use App\Services\HomeSettingService;
-use Filament\Forms\Components\BaseFileUpload;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\SpatieMediaLibraryFileUpload;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Component;
@@ -24,6 +24,8 @@ use Filament\Schemas\Components\Tabs;
 use Filament\Schemas\Components\Tabs\Tab;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Str;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class SettingForm
 {
@@ -52,9 +54,11 @@ class SettingForm
                     Tab::make('Hero Slider')
                         ->icon(Heroicon::OutlinedPhoto)
                         ->schema([
-                            Repeater::make('heroes')
+                            Repeater::make('homeHeroes')
                                 ->label('Daftar Hero Slider')
-                                ->helperText('Tambah, edit, hapus, atau drag item untuk mengatur urutan hero di halaman Home.')
+                                ->relationship('homeHeroes')
+                                ->orderColumn('sequence')
+                                ->helperText('Tambah, edit, hapus, atau drag item untuk mengatur urutan hero di halaman Home. Metadata SEO otomatis dibuat menggunakan laravel-seo.')
                                 ->addActionLabel('Tambah Hero')
                                 ->reorderable()
                                 ->reorderableWithDragAndDrop()
@@ -68,30 +72,47 @@ class SettingForm
                                 ->columns(2)
                                 ->columnSpanFull()
                                 ->schema([
-                                    FileUpload::make('image')
+                                    SpatieMediaLibraryFileUpload::make('image')
                                         ->label('Gambar Hero')
+                                        ->collection(HomeHero::MEDIA_COLLECTION)
                                         ->disk('public')
-                                        ->directory(HomeSettingService::HERO_STORAGE_DIRECTORY)
                                         ->visibility('public')
                                         ->image()
                                         ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                         ->maxSize(4096)
                                         ->required()
-                                        ->preventFilePathTampering(
-                                            condition: true,
-                                            allowFilePathUsing: static fn (string $file, HomeSettingService $homeSettingService): bool => $homeSettingService->isManagedHeroImage($file),
-                                        )
                                         ->columnSpanFull()
-                                        ->getUploadedFileUsing(static function (BaseFileUpload $component, string $file, string|array|null $storedFileNames): ?array {
-                                            $uploadedFile = $component->getUploadedFile($file, $storedFileNames);
+                                        ->getUploadedFileUsing(static function (SpatieMediaLibraryFileUpload $component, string $file): ?array {
+                                            $record = $component->getRecord();
 
-                                            if ($uploadedFile === null) {
+                                            if (! $record instanceof HomeHero) {
                                                 return null;
                                             }
 
-                                            $uploadedFile['url'] = '/storage/'.ltrim(str_replace(' ', '%20', $file), '/');
+                                            /** @var ?Media $media */
+                                            $media = $record->getMedia(HomeHero::MEDIA_COLLECTION)
+                                                ->first(static fn (Media $item): bool => strtolower((string) $item->uuid) === strtolower($file));
 
-                                            return $uploadedFile;
+                                            if ($media === null) {
+                                                return null;
+                                            }
+
+                                            $url = $media->getUrl();
+
+                                            if ($media->disk === 'public') {
+                                                $parsedPath = parse_url($url, PHP_URL_PATH);
+
+                                                if (is_string($parsedPath) && $parsedPath !== '') {
+                                                    $url = $parsedPath;
+                                                }
+                                            }
+
+                                            return [
+                                                'name' => $media->getAttributeValue('name') ?? $media->getAttributeValue('file_name'),
+                                                'size' => $media->getAttributeValue('size'),
+                                                'type' => $media->getAttributeValue('mime_type'),
+                                                'url' => Str::sanitizeUrl($url),
+                                            ];
                                         }),
                                     TextInput::make('kicker')
                                         ->label('Label Atas (Kicker)')
@@ -114,28 +135,6 @@ class SettingForm
                                         ->maxLength(500)
                                         ->nullable()
                                         ->columnSpanFull(),
-                                    TextInput::make('primary_button_label')
-                                        ->label('Teks Tombol Utama')
-                                        ->maxLength(60)
-                                        ->nullable()
-                                        ->placeholder('Contoh: Lihat Detail Paket'),
-                                    TextInput::make('primary_button_url')
-                                        ->label('URL Tombol Utama')
-                                        ->maxLength(255)
-                                        ->nullable()
-                                        ->rules(['nullable', new SafeLinkUrl])
-                                        ->placeholder('Contoh: /tours atau https://...'),
-                                    TextInput::make('secondary_button_label')
-                                        ->label('Teks Tombol Sekunder')
-                                        ->maxLength(60)
-                                        ->nullable()
-                                        ->placeholder('Contoh: Semua Paket Tour'),
-                                    TextInput::make('secondary_button_url')
-                                        ->label('URL Tombol Sekunder')
-                                        ->maxLength(255)
-                                        ->nullable()
-                                        ->rules(['nullable', new SafeLinkUrl])
-                                        ->placeholder('Contoh: /gallery atau https://...'),
                                 ]),
                         ]),
                     Tab::make('Portal Grid')

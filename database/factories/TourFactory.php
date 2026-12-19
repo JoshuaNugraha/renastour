@@ -41,14 +41,14 @@ class TourFactory extends Factory
             'night' => $nightCount,
             'price_adult' => fake()->numberBetween(60, 120) * 100000,
             'price_child' => fake()->numberBetween(50, 95) * 100000,
-            'has_variants' => false,
+            'is_active' => true,
         ];
     }
 
-    public function withVariants(): static
+    public function inactive(): static
     {
-        return $this->state(static fn (): array => [
-            'has_variants' => true,
+        return $this->state([
+            'is_active' => false,
         ]);
     }
 }

@@ -7,18 +7,16 @@ namespace App\Services;
 use App\Enums\AvatarTone;
 use App\Enums\EduIcon;
 use App\Enums\PageKey;
+use App\Models\HomeHero;
 use App\Models\Page;
 use App\Models\TourCategory;
-use App\Rules\SafeLinkUrl;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class HomeSettingService
 {
-    public const string HERO_STORAGE_DIRECTORY = 'home-heroes';
-
     public const int PORTAL_SLOT_COUNT = 3;
 
     /**
@@ -173,6 +171,8 @@ class HomeSettingService
         ],
     ];
 
+    public function __construct(private readonly SeoService $seoService) {}
+
     /**
      * Retrieve the Home page configuration record.
      */
@@ -182,15 +182,21 @@ class HomeSettingService
     }
 
     /**
-     * Verify whether a stored file path belongs to the currently persisted hero slides.
+     * Retrieve ordered HomeHero records for the Home page with media and SEO eager loaded.
+     *
+     * @return Collection<int, HomeHero>
      */
-    public function isManagedHeroImage(string $filePath): bool
+    public function getHomeHeroes(?Page $homePage = null): Collection
     {
-        $homePage = $this->getHomePage();
-        $content = is_array($homePage?->content) ? $homePage->content : [];
-        $heroes = is_array($content['heroes'] ?? null) ? $content['heroes'] : [];
+        $resolvedPage = $homePage ?? $this->getHomePage();
 
-        return in_array($filePath, $this->extractManagedHeroImages($heroes), true);
+        if ($resolvedPage === null) {
+            return new Collection;
+        }
+
+        return $resolvedPage->homeHeroes()
+            ->with(['media', 'seo'])
+            ->get();
     }
 
     /**
@@ -206,32 +212,53 @@ class HomeSettingService
     }
 
     /**
-     * Ensure default hero images exist and seed the hero slides idempotently.
+     * Seed default HomeHero records with Spatie Media Library images and laravel-seo metadata idempotently.
      */
     public function seedDefaultHeroes(): Page
     {
-        $this->ensureDefaultHeroImagesExist();
+        $homePage = Page::query()->firstOrCreate(
+            ['page' => PageKey::Home],
+            ['content' => []],
+        );
 
-        return $this->seedSection('heroes', static function (): array {
-            $defaultHeroes = [];
+        if ($homePage->homeHeroes()->exists()) {
+            return $homePage;
+        }
 
-            foreach (self::DEFAULT_HEROES as $index => $hero) {
-                $defaultHeroes[] = [
+        DB::transaction(function () use ($homePage): void {
+            foreach (self::DEFAULT_HEROES as $index => $heroData) {
+                $homeHero = HomeHero::query()->create([
+                    'page_id' => $homePage->id,
                     'sequence' => $index + 1,
-                    'image' => self::HERO_STORAGE_DIRECTORY.'/'.$hero['asset_file'],
-                    'image_alt' => $hero['image_alt'],
-                    'kicker' => $hero['kicker'],
-                    'title' => $hero['title'],
-                    'caption' => $hero['caption'],
-                    'primary_button_label' => $hero['primary_button_label'],
-                    'primary_button_url' => $hero['primary_button_url'],
-                    'secondary_button_label' => $hero['secondary_button_label'],
-                    'secondary_button_url' => $hero['secondary_button_url'],
-                ];
-            }
+                    'kicker' => $heroData['kicker'],
+                    'title' => $heroData['title'],
+                    'caption' => $heroData['caption'],
+                    'image_alt' => $heroData['image_alt'],
+                    'primary_button_label' => $heroData['primary_button_label'],
+                    'primary_button_url' => $heroData['primary_button_url'],
+                    'secondary_button_label' => $heroData['secondary_button_label'],
+                    'secondary_button_url' => $heroData['secondary_button_url'],
+                ]);
 
-            return $defaultHeroes;
+                $sourcePath = public_path('assets/images/'.$heroData['asset_file']);
+
+                if (File::exists($sourcePath)) {
+                    $altText = $homeHero->getImageAlt();
+
+                    $homeHero
+                        ->addMedia($sourcePath)
+                        ->preservingOriginal()
+                        ->usingName($altText)
+                        ->usingFileName($heroData['asset_file'])
+                        ->withCustomProperties(['alt' => $altText])
+                        ->toMediaCollection(HomeHero::MEDIA_COLLECTION, 'public');
+                }
+
+                $this->seoService->syncAutomaticForHomeHero($homeHero);
+            }
         });
+
+        return $homePage;
     }
 
     /**
@@ -273,21 +300,31 @@ class HomeSettingService
     }
 
     /**
-     * Build the Filament form state for all Home page sections.
+     * Synchronize media alt properties and laravel-seo records for all hero slides on the Home page.
+     */
+    public function syncHomeHeroesSeo(Page $homePage): void
+    {
+        $homePage->homeHeroes()
+            ->with(['media', 'seo'])
+            ->get()
+            ->each(function (HomeHero $homeHero): void {
+                $heroMedia = $homeHero->getHeroMedia();
+                $altText = $homeHero->getImageAlt();
+
+                if ($heroMedia !== null && ($heroMedia->name !== $altText || $heroMedia->getCustomProperty('alt') !== $altText)) {
+                    $heroMedia->name = $altText;
+                    $heroMedia->setCustomProperty('alt', $altText);
+                    $heroMedia->saveQuietly();
+                }
+
+                $this->seoService->syncAutomaticForHomeHero($homeHero);
+            });
+    }
+
+    /**
+     * Build the Filament form state for Page-backed Home sections (portal grid, edu-band, testimonies).
      *
      * @return array{
-     *     heroes: list<array{
-     *         sequence: int,
-     *         image: string,
-     *         image_alt: ?string,
-     *         kicker: ?string,
-     *         title: string,
-     *         caption: ?string,
-     *         primary_button_label: ?string,
-     *         primary_button_url: ?string,
-     *         secondary_button_label: ?string,
-     *         secondary_button_url: ?string
-     *     }>,
      *     portal_items: list<array{slot: int, tour_category_id: ?int}>,
      *     edu_band: array{
      *         title: string,
@@ -308,7 +345,6 @@ class HomeSettingService
         $resolvedPage = $homePage ?? $this->getHomePage();
         $content = is_array($resolvedPage?->content) ? $resolvedPage->content : [];
 
-        $heroes = $this->normalizeHeroes(is_array($content['heroes'] ?? null) ? $content['heroes'] : []);
         $portalCategoryIds = $this->normalizePortalCategoryIds(
             is_array($content['portal_categories'] ?? null) ? $content['portal_categories'] : [],
         );
@@ -337,7 +373,6 @@ class HomeSettingService
         ];
 
         return [
-            'heroes' => $heroes,
             'portal_items' => $portalItems,
             'edu_band' => $this->normalizeEduBand($rawEduBand),
             'testimonies' => $this->normalizeTestimonies($rawTestimonies),
@@ -345,24 +380,16 @@ class HomeSettingService
     }
 
     /**
-     * Persist the Home page JSON content atomically.
+     * Persist the Home page JSON sections atomically.
      *
      * @param  array<string, mixed>  $validatedData
      */
     public function updateHome(Page $homePage, array $validatedData): Page
     {
-        $hasHeroesKey = array_key_exists('heroes', $validatedData);
         $hasPortalItemsKey = array_key_exists('portal_items', $validatedData);
         $hasEduBandKey = array_key_exists('edu_band', $validatedData);
         $hasTestimoniesKey = array_key_exists('testimonies', $validatedData);
 
-        if (! $hasHeroesKey && ! $hasPortalItemsKey && ! $hasEduBandKey && ! $hasTestimoniesKey) {
-            return $homePage;
-        }
-
-        $normalizedHeroes = $hasHeroesKey && is_array($validatedData['heroes'])
-            ? $this->normalizeHeroes($validatedData['heroes'])
-            : [];
         $normalizedPortalCategoryIds = $hasPortalItemsKey && is_array($validatedData['portal_items'])
             ? $this->normalizePortalItems($validatedData['portal_items'])
             : array_fill(0, self::PORTAL_SLOT_COUNT, null);
@@ -373,28 +400,18 @@ class HomeSettingService
             ? $this->normalizeTestimonies($validatedData['testimonies'])
             : $this->normalizeTestimonies([]);
 
-        return DB::transaction(function () use (
+        return DB::transaction(static function () use (
             $homePage,
-            $hasHeroesKey,
             $hasPortalItemsKey,
             $hasEduBandKey,
             $hasTestimoniesKey,
-            $normalizedHeroes,
             $normalizedPortalCategoryIds,
             $normalizedEduBand,
             $normalizedTestimonies,
         ): Page {
             $existingContent = is_array($homePage->content) ? $homePage->content : [];
-
-            $previousHeroImages = $this->extractManagedHeroImages(
-                is_array($existingContent['heroes'] ?? null) ? $existingContent['heroes'] : [],
-            );
-
             $updatedContent = $existingContent;
-
-            if ($hasHeroesKey) {
-                $updatedContent['heroes'] = $normalizedHeroes;
-            }
+            unset($updatedContent['heroes']);
 
             if ($hasPortalItemsKey) {
                 $updatedContent['portal_categories'] = $normalizedPortalCategoryIds;
@@ -408,79 +425,47 @@ class HomeSettingService
                 $updatedContent['testimonies'] = $normalizedTestimonies;
             }
 
-            $homePage->page = PageKey::Home;
             $homePage->content = $updatedContent;
             $homePage->save();
-
-            if ($hasHeroesKey) {
-                $currentHeroImages = $this->extractManagedHeroImages($normalizedHeroes);
-                $orphanedImages = array_values(array_diff($previousHeroImages, $currentHeroImages));
-
-                if ($orphanedImages !== []) {
-                    DB::afterCommit(static function () use ($orphanedImages): void {
-                        Storage::disk('public')->delete($orphanedImages);
-                    });
-                }
-            }
 
             return $homePage->refresh();
         });
     }
 
     /**
-     * Build the ordered hero slides for the visitor Home page.
+     * Build the ordered hero slides for the visitor Home page from HomeHero records.
      *
+     * @param  Collection<int, HomeHero>  $homeHeroes
      * @return list<array{
      *     image_url: string,
      *     image_alt: string,
      *     kicker: ?string,
      *     title: string,
-     *     caption: ?string,
-     *     primary_button_label: ?string,
-     *     primary_button_url: ?string,
-     *     secondary_button_label: ?string,
-     *     secondary_button_url: ?string
+     *     caption: ?string
      * }>
      */
-    public function getVisitorHeroes(?Page $homePage): array
+    public function getVisitorHeroes(Collection $homeHeroes, ?Page $homePage): array
     {
-        $content = is_array($homePage?->content) ? $homePage->content : [];
-
-        if ($homePage === null || ! array_key_exists('heroes', $content)) {
+        if ($homeHeroes->isEmpty() && $homePage === null) {
             return array_map(static fn (array $hero): array => [
                 'image_url' => asset('assets/images/'.$hero['asset_file']),
                 'image_alt' => $hero['image_alt'],
                 'kicker' => $hero['kicker'],
                 'title' => $hero['title'],
                 'caption' => $hero['caption'],
-                'primary_button_label' => $hero['primary_button_label'],
-                'primary_button_url' => SafeLinkUrl::sanitize($hero['primary_button_url']),
-                'secondary_button_label' => $hero['secondary_button_label'],
-                'secondary_button_url' => SafeLinkUrl::sanitize($hero['secondary_button_url']),
             ], self::DEFAULT_HEROES);
         }
 
-        $heroes = $this->normalizeHeroes(is_array($content['heroes'] ?? null) ? $content['heroes'] : []);
-
         $resolvedHeroes = [];
+        $fallbackImageUrl = asset((string) config('seo.image.fallback', 'assets/images/singapore-hero.jpg'));
 
-        foreach ($heroes as $hero) {
-            $primaryUrl = SafeLinkUrl::sanitize($hero['primary_button_url']);
-            $primaryLabel = $primaryUrl !== null ? $hero['primary_button_label'] : null;
-
-            $secondaryUrl = SafeLinkUrl::sanitize($hero['secondary_button_url']);
-            $secondaryLabel = $secondaryUrl !== null ? $hero['secondary_button_label'] : null;
-
+        foreach ($homeHeroes as $homeHero) {
             $resolvedHeroes[] = [
-                'image_url' => $this->resolveHeroImageUrl($hero['image']),
-                'image_alt' => $hero['image_alt'] ?? $hero['title'],
-                'kicker' => $hero['kicker'],
-                'title' => $hero['title'],
-                'caption' => $hero['caption'],
-                'primary_button_label' => $primaryLabel,
-                'primary_button_url' => $primaryLabel !== null ? $primaryUrl : null,
-                'secondary_button_label' => $secondaryLabel,
-                'secondary_button_url' => $secondaryLabel !== null ? $secondaryUrl : null,
+                'image_url' => $homeHero->getImageUrl() ?? $fallbackImageUrl,
+                'image_alt' => $homeHero->getImageAlt(),
+                'kicker' => $this->normalizeNullableString($homeHero->kicker),
+                'title' => $homeHero->title,
+                'caption' => $this->normalizeNullableString($homeHero->caption),
             ];
         }
 
@@ -624,82 +609,6 @@ class HomeSettingService
     }
 
     /**
-     * Copy bundled default hero images into the public storage disk when missing.
-     */
-    public function ensureDefaultHeroImagesExist(): void
-    {
-        $publicDisk = Storage::disk('public');
-
-        foreach (self::DEFAULT_HEROES as $hero) {
-            $targetPath = self::HERO_STORAGE_DIRECTORY.'/'.$hero['asset_file'];
-
-            if ($publicDisk->exists($targetPath)) {
-                continue;
-            }
-
-            $sourcePath = public_path('assets/images/'.$hero['asset_file']);
-
-            if (File::exists($sourcePath)) {
-                $publicDisk->put($targetPath, File::get($sourcePath));
-            }
-        }
-    }
-
-    /**
-     * @param  array<int|string, mixed>  $rawHeroes
-     * @return list<array{
-     *     sequence: int,
-     *     image: string,
-     *     image_alt: ?string,
-     *     kicker: ?string,
-     *     title: string,
-     *     caption: ?string,
-     *     primary_button_label: ?string,
-     *     primary_button_url: ?string,
-     *     secondary_button_label: ?string,
-     *     secondary_button_url: ?string
-     * }>
-     */
-    private function normalizeHeroes(array $rawHeroes): array
-    {
-        $normalizedHeroes = [];
-
-        foreach (array_values($rawHeroes) as $hero) {
-            if (! is_array($hero)) {
-                continue;
-            }
-
-            $rawImage = $hero['image'] ?? null;
-
-            if (is_array($rawImage)) {
-                $rawImage = reset($rawImage);
-            }
-
-            $image = is_string($rawImage) ? trim($rawImage) : '';
-            $title = is_string($hero['title'] ?? null) ? trim($hero['title']) : '';
-
-            if ($image === '' || $title === '') {
-                continue;
-            }
-
-            $normalizedHeroes[] = [
-                'sequence' => count($normalizedHeroes) + 1,
-                'image' => $image,
-                'image_alt' => $this->normalizeNullableString($hero['image_alt'] ?? null),
-                'kicker' => $this->normalizeNullableString($hero['kicker'] ?? null),
-                'title' => $title,
-                'caption' => $this->normalizeNullableString($hero['caption'] ?? null),
-                'primary_button_label' => $this->normalizeNullableString($hero['primary_button_label'] ?? null),
-                'primary_button_url' => $this->normalizeNullableString($hero['primary_button_url'] ?? null),
-                'secondary_button_label' => $this->normalizeNullableString($hero['secondary_button_label'] ?? null),
-                'secondary_button_url' => $this->normalizeNullableString($hero['secondary_button_url'] ?? null),
-            ];
-        }
-
-        return $normalizedHeroes;
-    }
-
-    /**
      * @param  array<int|string, mixed>  $rawPortalItems
      * @return list<?int>
      */
@@ -746,39 +655,6 @@ class HomeSettingService
         }
 
         return $normalized;
-    }
-
-    /**
-     * @param  array<int|string, mixed>  $heroes
-     * @return list<string>
-     */
-    private function extractManagedHeroImages(array $heroes): array
-    {
-        $images = [];
-        $managedPrefix = self::HERO_STORAGE_DIRECTORY.'/';
-
-        foreach ($heroes as $hero) {
-            if (! is_array($hero) || ! is_string($hero['image'] ?? null)) {
-                continue;
-            }
-
-            $imagePath = trim($hero['image']);
-
-            if (str_starts_with($imagePath, $managedPrefix) && ! str_contains($imagePath, '..')) {
-                $images[] = $imagePath;
-            }
-        }
-
-        return array_values(array_unique($images));
-    }
-
-    private function resolveHeroImageUrl(string $imagePath): string
-    {
-        if (str_starts_with($imagePath, 'assets/')) {
-            return asset($imagePath);
-        }
-
-        return Storage::disk('public')->url($imagePath);
     }
 
     /**

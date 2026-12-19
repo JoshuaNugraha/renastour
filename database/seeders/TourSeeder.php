@@ -27,8 +27,7 @@ class TourSeeder extends Seeder
      *     day: int,
      *     night: int,
      *     price_adult: float,
-     *     price_child: float,
-     *     has_variants: bool
+     *     price_child: float
      * }>
      */
     public const array DEFAULT_TOURS = [
@@ -46,7 +45,6 @@ class TourSeeder extends Seeder
             'night' => 3,
             'price_adult' => 8900000.00,
             'price_child' => 7200000.00,
-            'has_variants' => true,
         ],
         [
             'category_slug' => 'thailand',
@@ -62,7 +60,6 @@ class TourSeeder extends Seeder
             'night' => 4,
             'price_adult' => 7450000.00,
             'price_child' => 6200000.00,
-            'has_variants' => false,
         ],
         [
             'category_slug' => 'vietnam',
@@ -78,7 +75,6 @@ class TourSeeder extends Seeder
             'night' => 4,
             'price_adult' => 9600000.00,
             'price_child' => 8100000.00,
-            'has_variants' => false,
         ],
         [
             'category_slug' => 'vietnam',
@@ -94,7 +90,6 @@ class TourSeeder extends Seeder
             'night' => 3,
             'price_adult' => 8350000.00,
             'price_child' => 7000000.00,
-            'has_variants' => false,
         ],
         [
             'category_slug' => 'thailand',
@@ -110,7 +105,6 @@ class TourSeeder extends Seeder
             'night' => 3,
             'price_adult' => 7900000.00,
             'price_child' => 6600000.00,
-            'has_variants' => false,
         ],
         [
             'category_slug' => 'singapore',
@@ -126,7 +120,6 @@ class TourSeeder extends Seeder
             'night' => 2,
             'price_adult' => 6850000.00,
             'price_child' => 5750000.00,
-            'has_variants' => false,
         ],
     ];
 

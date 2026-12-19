@@ -14,6 +14,7 @@ Route::domain((string) config('app.domain'))->group(function (): void {
     Route::get('/', [HomeController::class, 'index'])->name('visitor.home');
     Route::get('/tours', [TourController::class, 'index'])->name('visitor.tours');
     Route::get('/tour-detail', [TourDetailController::class, 'index'])->name('visitor.tour-detail');
+    Route::get('/tour-detail/{tourSlug}', [TourDetailController::class, 'show'])->name('visitor.tour-detail.show');
     Route::get('/payment', [PaymentController::class, 'index'])->name('visitor.payment');
     Route::get('/gallery', [GalleryController::class, 'index'])->name('visitor.gallery');
     Route::get('/company-profile', [CompanyProfileController::class, 'index'])->name('visitor.company-profile');

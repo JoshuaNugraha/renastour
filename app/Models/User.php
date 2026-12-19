@@ -55,4 +55,9 @@ class User extends Authenticatable implements FilamentUser
     {
         return $this->hasRole(UserRole::Employee);
     }
+
+    public function hasBackofficeRole(): bool
+    {
+        return $this->hasAnyRole(UserRole::cases());
+    }
 }

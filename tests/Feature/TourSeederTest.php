@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\Itinerary;
 use App\Models\Tour;
 use App\Models\TourCategory;
 use App\Models\TourVariant;
 use App\Models\User;
+use Database\Seeders\ItinerarySeeder;
 use Database\Seeders\TourCategorySeeder;
 use Database\Seeders\TourSeeder;
 use Database\Seeders\TourVariantSeeder;
@@ -44,7 +46,6 @@ class TourSeederTest extends TestCase
         $this->assertSame(3, $singaporeIconic->night);
         $this->assertSame('8900000.00', $singaporeIconic->price_adult);
         $this->assertSame('7200000.00', $singaporeIconic->price_child);
-        $this->assertTrue($singaporeIconic->has_variants);
         $this->assertInstanceOf(Carbon::class, $singaporeIconic->date_from);
         $this->assertSame('2026-12-18', $singaporeIconic->date_from->toDateString());
         $this->assertSame('2026-12-21', $singaporeIconic->date_to->toDateString());
@@ -66,7 +67,8 @@ class TourSeederTest extends TestCase
             ['code' => 'RNS-SG-001-20270319', 'date_from' => '2027-03-19', 'date_to' => '2027-03-22', 'quota' => null],
         ], $variantSummary);
 
-        $this->assertSame(5, Tour::query()->where('has_variants', false)->count());
+        $this->assertSame(1, Tour::query()->whereHas('variants')->count());
+        $this->assertSame(5, Tour::query()->whereDoesntHave('variants')->count());
     }
 
     public function test_seeders_do_not_overwrite_existing_tour_or_variant_edits(): void
@@ -102,7 +104,6 @@ class TourSeederTest extends TestCase
             'night' => 5,
             'price_adult' => 18500000,
             'price_child' => 16500000,
-            'has_variants' => true,
         ]);
 
         $variant = TourVariant::factory()->create(['tour_id' => $tour->id]);
@@ -112,5 +113,59 @@ class TourSeederTest extends TestCase
         $this->assertSame($user->id, $variant->create_by);
         $this->assertTrue($variant->tour->is($tour));
         $this->assertSame(1, $category->tours()->count());
+    }
+
+    public function test_itinerary_seeder_can_run_standalone_and_populates_static_itineraries_idempotently(): void
+    {
+        $this->seed(ItinerarySeeder::class);
+        $this->seed(ItinerarySeeder::class);
+
+        $singaporeIconic = Tour::query()
+            ->with(['itineraries' => static fn ($query) => $query->orderBy('day')])
+            ->where('code', 'RNS-SG-001')
+            ->firstOrFail();
+
+        $this->assertSame(4, Itinerary::query()->count());
+        $this->assertCount(4, $singaporeIconic->itineraries);
+
+        $seededDays = $singaporeIconic->itineraries
+            ->map(static fn (Itinerary $itinerary): array => [
+                'day' => $itinerary->day,
+                'title' => $itinerary->title,
+                'tour_variant_id' => $itinerary->tour_variant_id,
+            ])
+            ->all();
+
+        $this->assertSame([
+            [
+                'day' => 1,
+                'title' => 'Jakarta – Singapore Changi Airport – Jewel Changi – Check-in Hotel',
+                'tour_variant_id' => null,
+            ],
+            [
+                'day' => 2,
+                'title' => 'Merlion Park – Gardens by the Bay – Marina Bay Sands',
+                'tour_variant_id' => null,
+            ],
+            [
+                'day' => 3,
+                'title' => 'Sentosa Island – Universal Studios Singapore – Orchard Road',
+                'tour_variant_id' => null,
+            ],
+            [
+                'day' => 4,
+                'title' => 'Haji Lane – Bugis Street – Changi Airport – Jakarta',
+                'tour_variant_id' => null,
+            ],
+        ], $seededDays);
+
+        $firstDay = $singaporeIconic->itineraries->firstWhere('day', 1);
+        $this->assertNotNull($firstDay);
+        $firstDay->update(['title' => 'Custom Hari 1']);
+
+        $this->seed(ItinerarySeeder::class);
+
+        $this->assertSame(4, Itinerary::query()->count());
+        $this->assertSame('Custom Hari 1', $firstDay->refresh()->title);
     }
 }

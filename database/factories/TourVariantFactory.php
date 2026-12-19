@@ -26,7 +26,7 @@ class TourVariantFactory extends Factory
         $dateFrom = Carbon::parse(fake()->dateTimeBetween('+1 month', '+1 year'))->startOfDay();
 
         return [
-            'tour_id' => Tour::factory()->withVariants(),
+            'tour_id' => Tour::factory(),
             'code' => 'RNS-VAR-'.strtoupper(fake()->unique()->bothify('###-####')),
             'date_from' => $dateFrom->toDateString(),
             'date_to' => $dateFrom->copy()->addDays($nightCount)->toDateString(),
@@ -35,6 +35,14 @@ class TourVariantFactory extends Factory
             'price_adult' => fake()->numberBetween(60, 120) * 100000,
             'price_child' => fake()->numberBetween(50, 95) * 100000,
             'quota' => fake()->optional(0.75)->numberBetween(4, 20),
+            'is_active' => true,
         ];
+    }
+
+    public function inactive(): static
+    {
+        return $this->state([
+            'is_active' => false,
+        ]);
     }
 }

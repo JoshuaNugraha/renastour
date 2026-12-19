@@ -76,6 +76,15 @@ class EditSetting extends EditRecord
         };
     }
 
+    protected function afterSave(): void
+    {
+        $pageRecord = $this->getPageRecord();
+
+        if ($pageRecord->page === PageKey::Home) {
+            $this->homeSettingService->syncHomeHeroesSeo($pageRecord);
+        }
+    }
+
     private function getPageRecord(): Page
     {
         $record = $this->getRecord();

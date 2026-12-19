@@ -263,7 +263,7 @@ class SettingResourceTest extends TestCase
             ->assertSee('Edit Home');
         $homeFlatComponents = $homeComponent->instance()->getSchema('form')->getFlatComponents(withHidden: true);
 
-        $this->assertArrayHasKey('heroes', $homeFlatComponents);
+        $this->assertArrayHasKey('homeHeroes', $homeFlatComponents);
         $this->assertArrayHasKey('portal_items', $homeFlatComponents);
         $this->assertArrayHasKey('edu_band.items', $homeFlatComponents);
         $this->assertArrayHasKey('testimonies.items', $homeFlatComponents);
@@ -281,7 +281,7 @@ class SettingResourceTest extends TestCase
         $this->assertArrayHasKey('footer.destinations.title', $footerFlatComponents);
         $this->assertArrayHasKey('footer.payment.methods', $footerFlatComponents);
         $this->assertArrayHasKey('footer.bottom.copyright_text', $footerFlatComponents);
-        $this->assertArrayNotHasKey('heroes', $footerFlatComponents);
+        $this->assertArrayNotHasKey('homeHeroes', $footerFlatComponents);
         $this->assertArrayNotHasKey('portal_items', $footerFlatComponents);
         $this->assertArrayNotHasKey('edu_band.items', $footerFlatComponents);
         $this->assertArrayNotHasKey('testimonies.items', $footerFlatComponents);

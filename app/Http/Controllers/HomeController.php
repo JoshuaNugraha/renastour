@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\HomeSettingService;
+use App\Services\SeoService;
 use App\Services\SettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use RalphJSmit\Laravel\SEO\Support\SEOData;
 
 class HomeController extends Controller
 {
@@ -18,19 +20,38 @@ class HomeController extends Controller
     {
         $siteSetting = $settingService->getCurrent();
         $homePage = $homeSettingService->getHomePage();
+        $homeHeroes = $homeSettingService->getHomeHeroes($homePage);
         $homeWhatsappUrl = $settingService->buildWhatsappUrl(
             $siteSetting,
             'Halo Renas Tour, saya ingin konsultasi tour.',
         );
+        $heroSlides = $homeSettingService->getVisitorHeroes($homeHeroes, $homePage);
+        $primaryHero = $homeHeroes->first();
+        $fallbackSeoData = $primaryHero === null
+            ? new SEOData(
+                title: 'Renas Tour — Gateway to Memorable Asia Journeys',
+                description: (string) config('seo.description.fallback'),
+                author: SeoService::DEFAULT_AUTHOR,
+                image: (string) config('seo.image.fallback'),
+                url: route('visitor.home'),
+                enableTitleSuffix: false,
+                canonical_url: route('visitor.home'),
+            )
+            : null;
+        $seoImageAlt = $primaryHero?->getImageAlt()
+            ?? ($heroSlides[0]['image_alt'] ?? 'Renas Tour');
 
         return view('visitor.home', [
             'siteSetting' => $siteSetting,
             'siteSettingPayload' => $settingService->formatVisitorPayload($siteSetting),
             'homeWhatsappUrl' => $homeWhatsappUrl,
-            'heroSlides' => $homeSettingService->getVisitorHeroes($homePage),
+            'heroSlides' => $heroSlides,
             'portalItems' => $homeSettingService->getVisitorPortalItems($homePage, $homeWhatsappUrl),
             'eduBand' => $homeSettingService->getVisitorEduBand($homePage),
             'testimonies' => $homeSettingService->getVisitorTestimonies($homePage),
+            'seoModel' => $primaryHero,
+            'seoData' => $fallbackSeoData,
+            'seoImageAlt' => $seoImageAlt,
         ]);
     }
 
