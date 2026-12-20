@@ -123,6 +123,7 @@
       home: @json(route('visitor.home')),
       tours: @json(route('visitor.tours')),
       tourDetail: @json(route('visitor.tour-detail')),
+      participants: @json(route('visitor.participants')),
       payment: @json(route('visitor.payment')),
       gallery: @json(route('visitor.gallery')),
       companyProfile: @json(route('visitor.company-profile')),

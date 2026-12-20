@@ -6,13 +6,17 @@ namespace Tests\Feature;
 
 use App\Filament\Customer\Pages\Auth\Login;
 use App\Filament\Customer\Pages\Auth\Register;
+use App\Mail\CustomerVerifyEmailMail;
 use App\Models\User;
 use App\Notifications\VerifyCustomerEmail;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Livewire\Livewire;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CustomerPortalTest extends TestCase
@@ -144,8 +148,8 @@ class CustomerPortalTest extends TestCase
             ->fillForm([
                 'name' => 'Budi Santoso',
                 'email' => 'budi@example.com',
-                'password' => 'SecretPassword123!',
-                'passwordConfirmation' => 'SecretPassword123!',
+                'password' => 'SecretPass123',
+                'passwordConfirmation' => 'SecretPass123',
             ])
             ->call('register')
             ->assertHasNoFormErrors()
@@ -165,13 +169,11 @@ class CustomerPortalTest extends TestCase
             $registeredCustomer,
             VerifyCustomerEmail::class,
             function (VerifyCustomerEmail $notification) use ($registeredCustomer, &$verificationUrl): bool {
-                $mailMessage = $notification->toMail($registeredCustomer);
-                $renderedEmail = view($mailMessage->view, $mailMessage->viewData)->render();
-                $verificationUrl = (string) $mailMessage->viewData['verificationUrl'];
+                $mailable = $notification->toMail($registeredCustomer);
+                $verificationUrl = $mailable->verificationUrl;
 
-                return $mailMessage->subject === 'Verifikasi Email Akun Renas Tour'
-                    && str_contains($renderedEmail, 'Budi Santoso')
-                    && str_contains($renderedEmail, 'Verifikasi Email Saya')
+                return $mailable instanceof CustomerVerifyEmailMail
+                    && $mailable->hasTo($registeredCustomer->email, $registeredCustomer->name)
                     && str_contains($verificationUrl, '/email/verify/');
             },
         );
@@ -180,7 +182,7 @@ class CustomerPortalTest extends TestCase
         Livewire::test(Login::class)
             ->fillForm([
                 'email' => 'budi@example.com',
-                'password' => 'SecretPassword123!',
+                'password' => 'SecretPass123',
             ])
             ->call('authenticate')
             ->assertHasFormErrors(['email']);
@@ -197,7 +199,7 @@ class CustomerPortalTest extends TestCase
         Livewire::test(Login::class)
             ->fillForm([
                 'email' => 'budi@example.com',
-                'password' => 'SecretPassword123!',
+                'password' => 'SecretPass123',
             ])
             ->call('authenticate')
             ->assertHasNoFormErrors()
@@ -206,6 +208,55 @@ class CustomerPortalTest extends TestCase
         $this->assertAuthenticatedAs($registeredCustomer);
         $this->get("http://{$portalDomain}/")->assertOk();
         $this->get("http://{$adminDomain}/")->assertForbidden();
+    }
+
+    public function test_customer_verify_email_mailable_renders_html_text_and_envelope_metadata(): void
+    {
+        $verificationUrl = 'http://portal.renastour.test/email/verify/42/sample-hash?signature=abc';
+
+        $mailable = new CustomerVerifyEmailMail(
+            customerName: 'Budi Santoso',
+            verificationUrl: $verificationUrl,
+            expirationMinutes: 60,
+            userId: 42,
+        );
+
+        $mailable->assertHasSubject('Verifikasi Email Akun Renas Tour');
+        $mailable->assertHasTag('customer-email-verification');
+        $mailable->assertHasMetadata('user_id', '42');
+        $mailable->assertSeeInHtml('Budi Santoso');
+        $mailable->assertSeeInHtml('Verifikasi Email Saya');
+        $mailable->assertSeeInHtml($verificationUrl);
+        $mailable->assertSeeInText('Budi Santoso');
+        $mailable->assertSeeInText($verificationUrl);
+        $mailable->assertSeeInText('60 menit');
+    }
+
+    public function test_verification_notification_queues_after_commit_with_retry_attributes_and_skips_verified_users(): void
+    {
+        Queue::fake();
+        config(['mail.queue' => 'mail']);
+
+        $unverifiedCustomer = User::factory()->customer()->unverified()->create();
+        $verifiedCustomer = User::factory()->customer()->create();
+
+        $unverifiedCustomer->sendEmailVerificationNotification();
+
+        Queue::assertPushedOn('mail', SendQueuedNotifications::class, function (SendQueuedNotifications $queuedJob) use ($unverifiedCustomer): bool {
+            return $queuedJob->notification instanceof VerifyCustomerEmail
+                && $queuedJob->notifiables->contains($unverifiedCustomer)
+                && $queuedJob->afterCommit === true
+                && $queuedJob->tries === 3
+                && $queuedJob->timeout === 30
+                && $queuedJob->maxExceptions === 3
+                && $queuedJob->deleteWhenMissingModels === true
+                && $queuedJob->backoff() === [10, 60, 300];
+        });
+
+        $notification = new VerifyCustomerEmail;
+
+        $this->assertTrue($notification->shouldSend($unverifiedCustomer, 'mail'));
+        $this->assertFalse($notification->shouldSend($verifiedCustomer, 'mail'));
     }
 
     public function test_invalid_or_unsigned_verification_link_is_rejected(): void
@@ -243,11 +294,43 @@ class CustomerPortalTest extends TestCase
             ->fillForm([
                 'name' => 'Duplicate Customer',
                 'email' => 'existing@example.com',
-                'password' => 'SecretPassword123!',
-                'passwordConfirmation' => 'SecretPassword123!',
+                'password' => 'SecretPass123',
+                'passwordConfirmation' => 'SecretPass123',
             ])
             ->call('register')
             ->assertHasFormErrors(['email' => 'unique']);
+
+        $this->assertGuest();
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function invalidPasswordProvider(): array
+    {
+        return [
+            'too short' => ['Ab12345'],
+            'too long' => ['Abcdefgh123456789'],
+            'missing uppercase' => ['lowercase123'],
+            'missing lowercase' => ['UPPERCASE123'],
+            'missing number' => ['NoNumbersHere'],
+        ];
+    }
+
+    #[DataProvider('invalidPasswordProvider')]
+    public function test_registration_enforces_password_rules(string $invalidPassword): void
+    {
+        Filament::setCurrentPanel('customer');
+
+        Livewire::test(Register::class)
+            ->fillForm([
+                'name' => 'Weak Password Customer',
+                'email' => 'weak@example.com',
+                'password' => $invalidPassword,
+                'passwordConfirmation' => $invalidPassword,
+            ])
+            ->call('register')
+            ->assertHasFormErrors(['password']);
 
         $this->assertGuest();
     }

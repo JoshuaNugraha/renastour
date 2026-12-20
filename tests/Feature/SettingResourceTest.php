@@ -165,6 +165,7 @@ class SettingResourceTest extends TestCase
         $adminDomain = (string) config('app.admin_domain');
         $homePage = Page::factory()->home()->create();
         $footerPage = Page::factory()->footer()->create();
+        $companyProfilePage = Page::factory()->companyProfile()->create();
 
         $this->get("http://{$adminDomain}/settings")
             ->assertRedirect("http://{$adminDomain}/login");
@@ -173,6 +174,9 @@ class SettingResourceTest extends TestCase
             ->assertRedirect("http://{$adminDomain}/login");
 
         $this->get("http://{$adminDomain}/settings/{$footerPage->id}/edit")
+            ->assertRedirect("http://{$adminDomain}/login");
+
+        $this->get("http://{$adminDomain}/settings/{$companyProfilePage->id}/edit")
             ->assertRedirect("http://{$adminDomain}/login");
     }
 
@@ -194,6 +198,7 @@ class SettingResourceTest extends TestCase
         $adminDomain = (string) config('app.admin_domain');
         $homePage = Page::factory()->home()->create();
         $footerPage = Page::factory()->footer()->create();
+        $companyProfilePage = Page::factory()->companyProfile()->create();
 
         $user = match ($roleState) {
             'admin' => User::factory()->admin()->create(),
@@ -207,10 +212,12 @@ class SettingResourceTest extends TestCase
         $this->get("http://{$adminDomain}/settings")->assertForbidden();
         $this->get("http://{$adminDomain}/settings/{$homePage->id}/edit")->assertForbidden();
         $this->get("http://{$adminDomain}/settings/{$footerPage->id}/edit")->assertForbidden();
+        $this->get("http://{$adminDomain}/settings/{$companyProfilePage->id}/edit")->assertForbidden();
 
         Livewire::test(ListSettings::class)->assertForbidden();
         Livewire::test(EditSetting::class, ['record' => $homePage->id])->assertForbidden();
         Livewire::test(EditSetting::class, ['record' => $footerPage->id])->assertForbidden();
+        Livewire::test(EditSetting::class, ['record' => $companyProfilePage->id])->assertForbidden();
     }
 
     public function test_settings_create_route_returns_not_found_for_super_admin(): void
@@ -223,12 +230,13 @@ class SettingResourceTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_super_admin_can_view_setting_list_with_home_and_footer_and_only_edit_action(): void
+    public function test_super_admin_can_view_setting_list_with_home_footer_and_company_profile_and_only_edit_action(): void
     {
         $adminDomain = (string) config('app.admin_domain');
         $superAdmin = User::factory()->superAdmin()->create();
         $homePage = Page::factory()->home()->create();
         $footerPage = Page::factory()->footer()->create();
+        $companyProfilePage = Page::factory()->companyProfile()->create();
 
         $this->actingAs($superAdmin);
 
@@ -240,12 +248,14 @@ class SettingResourceTest extends TestCase
 
         Livewire::test(ListSettings::class)
             ->assertOk()
-            ->assertCanSeeTableRecords([$homePage, $footerPage])
+            ->assertCanSeeTableRecords([$homePage, $footerPage, $companyProfilePage])
             ->assertTableColumnFormattedStateSet('page', PageKey::Home->getLabel(), $homePage)
             ->assertTableColumnFormattedStateSet('page', PageKey::Footer->getLabel(), $footerPage)
+            ->assertTableColumnFormattedStateSet('page', PageKey::CompanyProfile->getLabel(), $companyProfilePage)
             ->assertActionDoesNotExist(CreateAction::class)
             ->assertActionExists(TestAction::make(EditAction::class)->table($homePage))
             ->assertActionExists(TestAction::make(EditAction::class)->table($footerPage))
+            ->assertActionExists(TestAction::make(EditAction::class)->table($companyProfilePage))
             ->assertActionDoesNotExist(TestAction::make(DeleteAction::class)->table($homePage))
             ->assertActionDoesNotExist(TestAction::make(DeleteBulkAction::class)->table()->bulk());
     }
@@ -255,6 +265,7 @@ class SettingResourceTest extends TestCase
         $superAdmin = User::factory()->superAdmin()->create();
         $homePage = Page::factory()->home()->create();
         $footerPage = Page::factory()->footer()->create();
+        $companyProfilePage = Page::factory()->companyProfile()->create();
 
         $this->actingAs($superAdmin);
 
@@ -269,6 +280,7 @@ class SettingResourceTest extends TestCase
         $this->assertArrayHasKey('testimonies.items', $homeFlatComponents);
         $this->assertArrayNotHasKey('email', $homeFlatComponents);
         $this->assertArrayNotHasKey('footer.navigation.title', $homeFlatComponents);
+        $this->assertArrayNotHasKey('company_profile.banner.title', $homeFlatComponents);
 
         $footerComponent = Livewire::test(EditSetting::class, ['record' => $footerPage->id])
             ->assertOk()
@@ -285,6 +297,21 @@ class SettingResourceTest extends TestCase
         $this->assertArrayNotHasKey('portal_items', $footerFlatComponents);
         $this->assertArrayNotHasKey('edu_band.items', $footerFlatComponents);
         $this->assertArrayNotHasKey('testimonies.items', $footerFlatComponents);
+        $this->assertArrayNotHasKey('company_profile.banner.title', $footerFlatComponents);
+
+        $companyProfileComponent = Livewire::test(EditSetting::class, ['record' => $companyProfilePage->id])
+            ->assertOk()
+            ->assertSee('Edit Company Profile');
+        $companyProfileFlatComponents = $companyProfileComponent->instance()->getSchema('form')->getFlatComponents(withHidden: true);
+
+        $this->assertArrayHasKey('company_profile.banner.title', $companyProfileFlatComponents);
+        $this->assertArrayHasKey('company_profile.story.title', $companyProfileFlatComponents);
+        $this->assertArrayHasKey('story_image', $companyProfileFlatComponents);
+        $this->assertArrayHasKey('company_profile.stats', $companyProfileFlatComponents);
+        $this->assertArrayHasKey('company_profile.cards', $companyProfileFlatComponents);
+        $this->assertArrayNotHasKey('homeHeroes', $companyProfileFlatComponents);
+        $this->assertArrayNotHasKey('email', $companyProfileFlatComponents);
+        $this->assertArrayNotHasKey('footer.navigation.title', $companyProfileFlatComponents);
     }
 
     public function test_super_admin_can_edit_contact_setting_from_footer_without_delete_action(): void

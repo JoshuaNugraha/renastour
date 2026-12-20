@@ -21,6 +21,7 @@ class VisitorPagesTest extends TestCase
             'home' => ['/', 'Singapore Iconic Discovery Bersama Keluarga'],
             'tours' => ['/tours', 'Daftar Paket Tour'],
             'tour detail' => ['/tour-detail', 'Singapore Iconic Discovery 4H3M'],
+            'participants' => ['/participants', 'Lengkapi Info Peserta'],
             'payment' => ['/payment', 'Konfirmasi &amp; Pembayaran'],
             'gallery' => ['/gallery', 'Gallery Perjalanan'],
             'company profile' => ['/company-profile', 'Tentang Renas Tour'],

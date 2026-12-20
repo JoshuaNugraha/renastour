@@ -10,12 +10,14 @@ enum PageKey: string implements HasLabel
 {
     case Home = 'home';
     case Footer = 'footer';
+    case CompanyProfile = 'company_profile';
 
     public function getLabel(): string
     {
         return match ($this) {
             self::Home => 'Home',
             self::Footer => 'Footer',
+            self::CompanyProfile => 'Company Profile',
         };
     }
 

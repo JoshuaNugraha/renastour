@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\UserRole;
+use App\Notifications\VerifyCustomerEmail;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
@@ -40,9 +41,14 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     {
         return match ($panel->getId()) {
             'admin' => $this->hasBackofficeRole(),
-            'customer' => $this->isCustomer() && $this->hasVerifiedEmail(),
+            'customer' => $this->isVerifiedCustomer(),
             default => false,
         };
+    }
+
+    public function isVerifiedCustomer(): bool
+    {
+        return $this->isCustomer() && $this->hasVerifiedEmail();
     }
 
     public function isSuperAdmin(): bool
@@ -68,5 +74,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function hasBackofficeRole(): bool
     {
         return $this->hasAnyRole(UserRole::backofficeRoles());
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        if ($this->isCustomer()) {
+            $this->notify(new VerifyCustomerEmail);
+
+            return;
+        }
+
+        parent::sendEmailVerificationNotification();
     }
 }

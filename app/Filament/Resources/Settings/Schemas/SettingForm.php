@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Settings\Schemas;
 use App\Enums\AvatarTone;
 use App\Enums\EduIcon;
 use App\Enums\PageKey;
+use App\Enums\StatTone;
 use App\Models\HomeHero;
 use App\Models\Page;
 use App\Models\TourCategory;
@@ -37,6 +38,7 @@ class SettingForm
         return $schema->components(match ($pageKey) {
             PageKey::Home => self::homeComponents(),
             PageKey::Footer => self::footerComponents(),
+            PageKey::CompanyProfile => self::companyProfileComponents(),
             default => [],
         });
     }
@@ -462,6 +464,182 @@ class SettingForm
                                         ->maxLength(160)
                                         ->nullable()
                                         ->placeholder('Contoh: Singapura • Thailand • Vietnam'),
+                                ]),
+                        ]),
+                ]),
+        ];
+    }
+
+    /**
+     * @return list<Component>
+     */
+    private static function companyProfileComponents(): array
+    {
+        return [
+            Tabs::make('Pengaturan Company Profile')
+                ->columnSpanFull()
+                ->persistTabInQueryString()
+                ->tabs([
+                    Tab::make('Banner')
+                        ->icon(Heroicon::OutlinedFlag)
+                        ->schema([
+                            Section::make('Banner Halaman')
+                                ->columnSpanFull()
+                                ->schema([
+                                    TextInput::make('company_profile.banner.title')
+                                        ->label('Judul Banner')
+                                        ->maxLength(120)
+                                        ->required(),
+                                    Textarea::make('company_profile.banner.subtitle')
+                                        ->label('Subjudul Banner')
+                                        ->rows(3)
+                                        ->maxLength(500)
+                                        ->nullable(),
+                                ]),
+                        ]),
+                    Tab::make('Cerita Perusahaan')
+                        ->icon(Heroicon::OutlinedBuildingOffice2)
+                        ->schema([
+                            Section::make('Profil & Cerita Perusahaan')
+                                ->columns(2)
+                                ->columnSpanFull()
+                                ->schema([
+                                    TextInput::make('company_profile.story.title')
+                                        ->label('Judul')
+                                        ->maxLength(160)
+                                        ->required(),
+                                    TextInput::make('company_profile.story.title_highlight')
+                                        ->label('Teks Sorotan')
+                                        ->maxLength(120)
+                                        ->nullable(),
+                                    Textarea::make('company_profile.story.body')
+                                        ->label('Isi Cerita')
+                                        ->rows(6)
+                                        ->maxLength(4000)
+                                        ->required()
+                                        ->columnSpanFull(),
+                                    TextInput::make('company_profile.story.cta_label')
+                                        ->label('Label Tombol')
+                                        ->maxLength(80)
+                                        ->nullable(),
+                                    TextInput::make('company_profile.story.cta_url')
+                                        ->label('URL Tombol')
+                                        ->maxLength(255)
+                                        ->nullable()
+                                        ->rules(['nullable', new SafeLinkUrl]),
+                                ]),
+                            Section::make('Gambar Profil')
+                                ->icon(Heroicon::OutlinedPhoto)
+                                ->columnSpanFull()
+                                ->schema([
+                                    SpatieMediaLibraryFileUpload::make('story_image')
+                                        ->label('Gambar Profil')
+                                        ->collection(Page::COMPANY_PROFILE_STORY_IMAGE_COLLECTION)
+                                        ->disk('public')
+                                        ->visibility('public')
+                                        ->image()
+                                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                        ->maxSize(4096)
+                                        ->nullable()
+                                        ->getUploadedFileUsing(static function (SpatieMediaLibraryFileUpload $component, string $file): ?array {
+                                            $record = $component->getRecord();
+
+                                            if (! $record instanceof Page) {
+                                                return null;
+                                            }
+
+                                            /** @var ?Media $media */
+                                            $media = $record->getMedia(Page::COMPANY_PROFILE_STORY_IMAGE_COLLECTION)
+                                                ->first(static fn (Media $item): bool => strtolower((string) $item->uuid) === strtolower($file));
+
+                                            if ($media === null) {
+                                                return null;
+                                            }
+
+                                            $url = $media->getUrl();
+
+                                            if ($media->disk === 'public') {
+                                                $parsedPath = parse_url($url, PHP_URL_PATH);
+
+                                                if (is_string($parsedPath) && $parsedPath !== '') {
+                                                    $url = $parsedPath;
+                                                }
+                                            }
+
+                                            return [
+                                                'name' => $media->getAttributeValue('name') ?? $media->getAttributeValue('file_name'),
+                                                'size' => $media->getAttributeValue('size'),
+                                                'type' => $media->getAttributeValue('mime_type'),
+                                                'url' => Str::sanitizeUrl($url),
+                                            ];
+                                        }),
+                                    TextInput::make('company_profile.story.image_alt')
+                                        ->label('Alt Text Gambar')
+                                        ->maxLength(160)
+                                        ->nullable(),
+                                ]),
+                        ]),
+                    Tab::make('Statistik')
+                        ->icon(Heroicon::OutlinedChartBar)
+                        ->schema([
+                            Repeater::make('company_profile.stats')
+                                ->label('Daftar Statistik')
+                                ->addActionLabel('Tambah Statistik')
+                                ->reorderable()
+                                ->reorderableWithDragAndDrop()
+                                ->reorderableWithButtons()
+                                ->collapsible()
+                                ->cloneable(false)
+                                ->defaultItems(0)
+                                ->columns(2)
+                                ->columnSpanFull()
+                                ->itemLabel(static fn (array $state): string => filled($state['value'] ?? null)
+                                    ? (string) $state['value']
+                                    : 'Statistik Baru')
+                                ->schema([
+                                    TextInput::make('value')
+                                        ->label('Nilai Statistik')
+                                        ->maxLength(40)
+                                        ->required(),
+                                    Select::make('tone')
+                                        ->label('Warna Angka')
+                                        ->options(StatTone::class)
+                                        ->default(StatTone::Azure->value)
+                                        ->in(StatTone::values())
+                                        ->required(),
+                                    TextInput::make('label')
+                                        ->label('Keterangan')
+                                        ->maxLength(160)
+                                        ->required()
+                                        ->columnSpanFull(),
+                                ]),
+                        ]),
+                    Tab::make('Visi, Misi & Informasi')
+                        ->icon(Heroicon::OutlinedSquares2x2)
+                        ->schema([
+                            Repeater::make('company_profile.cards')
+                                ->label('Daftar Kartu Informasi')
+                                ->addActionLabel('Tambah Kartu')
+                                ->reorderable()
+                                ->reorderableWithDragAndDrop()
+                                ->reorderableWithButtons()
+                                ->collapsible()
+                                ->cloneable(false)
+                                ->defaultItems(0)
+                                ->columnSpanFull()
+                                ->itemLabel(static fn (array $state): string => filled($state['title'] ?? null)
+                                    ? (string) $state['title']
+                                    : 'Kartu Baru')
+                                ->schema([
+                                    TextInput::make('title')
+                                        ->label('Judul Kartu')
+                                        ->maxLength(120)
+                                        ->required(),
+                                    Textarea::make('description')
+                                        ->label('Isi Kartu')
+                                        ->rows(4)
+                                        ->maxLength(1000)
+                                        ->required(),
                                 ]),
                         ]),
                 ]),

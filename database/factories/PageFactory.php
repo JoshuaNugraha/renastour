@@ -39,4 +39,11 @@ class PageFactory extends Factory
             'page' => PageKey::Footer,
         ]);
     }
+
+    public function companyProfile(): static
+    {
+        return $this->state(fn (): array => [
+            'page' => PageKey::CompanyProfile,
+        ]);
+    }
 }

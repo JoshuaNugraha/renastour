@@ -1452,6 +1452,439 @@ details.itin-item[open] .itin-chevron {
   margin-bottom: 6px;
 }
 
+.pay-section-title {
+  font-size: 1.32rem;
+  color: var(--twilight);
+  margin-bottom: 4px;
+}
+
+.pay-section-sub {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  margin-bottom: 20px;
+}
+
+.pay-participants-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pay-participant-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 20px;
+}
+
+.pay-participant-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.pay-participant-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.pay-participant-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pay-participant-title {
+  font-size: 1rem;
+  color: var(--twilight);
+  line-height: 1.25;
+}
+
+.pay-participant-hint {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.35;
+}
+
+.pay-participant-type {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pay-participant-type--adult {
+  background: var(--sky-mist);
+  color: var(--azure);
+}
+
+.pay-participant-type--child {
+  background: var(--gold-soft);
+  color: var(--twilight);
+}
+
+.pay-participant-action {
+  display: flex;
+  align-items: center;
+}
+
+.pay-use-my-data-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1.5px solid var(--azure);
+  background: var(--white);
+  color: var(--azure);
+  font-family: var(--font-display);
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.pay-use-my-data-btn:hover {
+  background: var(--azure);
+  color: var(--white);
+}
+
+.pay-use-my-data-btn:focus-visible {
+  outline: 3px solid var(--azure);
+  outline-offset: 2px;
+}
+
+.pay-using-my-data-note {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--azure);
+}
+
+.pay-steps {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.pay-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.pay-step.is-active {
+  background: var(--white);
+  border-color: var(--azure);
+  color: var(--twilight);
+  box-shadow: var(--shadow-sm);
+}
+
+.pay-step.is-done {
+  background: var(--white);
+  border-color: rgba(30, 100, 168, 0.28);
+  color: var(--azure);
+}
+
+.pay-step-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pay-step-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pay-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sky-mist);
+  color: var(--azure);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pay-step.is-active .pay-step-num,
+.pay-step.is-done .pay-step-num {
+  background: var(--azure);
+  color: var(--white);
+}
+
+.pay-review-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.pay-missing-participants {
+  background: var(--gold-soft);
+  border: 1.5px solid rgba(208, 136, 20, 0.42);
+  border-radius: 18px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pay-missing-title {
+  font-size: 1rem;
+  color: var(--twilight);
+  margin-bottom: 4px;
+}
+
+.pay-missing-desc {
+  font-size: 0.9rem;
+  color: var(--twilight);
+  max-width: 480px;
+}
+
+.pay-missing-cta {
+  min-height: 44px;
+  padding: 11px 20px;
+}
+
+.pay-review-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pay-review-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 20px;
+}
+
+.pay-review-subtitle {
+  font-size: 0.96rem;
+  color: var(--twilight);
+  margin-bottom: 12px;
+}
+
+.pay-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.pay-review-pair dt {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  margin-bottom: 2px;
+}
+
+.pay-review-pair dd {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--twilight);
+  word-break: break-word;
+}
+
+.pay-review-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pay-review-item {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+
+.pay-review-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--twilight);
+  font-size: 0.92rem;
+}
+
+.pay-review-item-meta {
+  margin-top: 6px;
+  font-size: 0.84rem;
+  color: var(--ink-muted);
+  word-break: break-word;
+}
+
+.pay-missing-participants[hidden],
+.pay-review-content[hidden] {
+  display: none;
+}
+
+.pay-participants-banner {
+  padding: 36px 0;
+}
+
+.pay-banner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(380px, 500px);
+  gap: 28px;
+  align-items: center;
+}
+
+.pay-banner-copy {
+  min-width: 0;
+}
+
+.pay-banner-summary {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--azure);
+  border-radius: 20px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.pay-banner-summary-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.pay-banner-summary-thumb {
+  width: 96px;
+  height: 70px;
+  border-radius: 12px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.pay-banner-summary-head {
+  min-width: 0;
+  flex: 1;
+}
+
+.pay-banner-summary-kicker {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--azure);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.pay-banner-summary-title {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--twilight);
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+.pay-banner-summary-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.pay-banner-meta-item {
+  min-width: 0;
+}
+
+.pay-banner-meta-item dt {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  line-height: 1.3;
+}
+
+.pay-banner-meta-item dd {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--twilight);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pay-banner-summary-foot {
+  border-top: 1px dashed var(--border);
+  margin-top: 12px;
+  padding-top: 10px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pay-banner-summary-foot span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.pay-banner-summary-foot strong {
+  font-family: var(--font-display);
+  font-size: 1.26rem;
+  font-weight: 800;
+  color: #9E6105;
+}
+
+.pay-card--full {
+  width: 100%;
+}
+
+.pay-actions--participants {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pay-actions-primary {
+  min-width: 240px;
+  padding: 15px 28px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
 .pay-method-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1687,6 +2120,90 @@ details.itin-item[open] .itin-chevron {
   justify-content: flex-end;
 }
 
+body.pay-auth-locked {
+  overflow: hidden;
+}
+
+.pay-locked-main {
+  user-select: none;
+  pointer-events: none;
+}
+
+.pay-locked-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 56px 28px;
+  min-height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.pay-locked-message {
+  color: var(--ink-muted);
+  font-size: 0.96rem;
+}
+
+.pay-auth-modal {
+  z-index: 1400;
+  background: rgba(23, 53, 88, 0.78);
+}
+
+.pay-auth-card {
+  max-width: 440px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.pay-auth-accent {
+  height: 4px;
+  background: linear-gradient(90deg, var(--azure) 0%, var(--gold) 55%, var(--azure-light) 100%);
+}
+
+.pay-auth-body {
+  padding: 36px 28px 32px;
+}
+
+.pay-auth-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--sky-mist);
+  color: var(--azure);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 18px;
+}
+
+.pay-auth-title {
+  color: var(--twilight);
+  font-size: 1.38rem;
+  line-height: 1.25;
+  margin-bottom: 10px;
+}
+
+.pay-auth-desc {
+  color: var(--ink-muted);
+  font-size: 0.94rem;
+  line-height: 1.62;
+  margin-bottom: 24px;
+}
+
+.pay-auth-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 24px;
+}
+
+.pay-auth-btn:focus-visible {
+  outline: 3px solid var(--azure);
+  outline-offset: 3px;
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -1822,6 +2339,10 @@ details.itin-item[open] .itin-chevron {
    RESPONSIVE
    ========================================================================== */
 @media (max-width: 1080px) {
+  .pay-banner-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
   .finder-card {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -2251,11 +2772,48 @@ details.itin-item[open] .itin-chevron {
   .booking-card {
     padding: 24px 18px;
   }
+  .pay-participant-card {
+    padding: 16px;
+  }
+  .pay-use-my-data-btn {
+    width: 100%;
+  }
+  .pay-participant-action {
+    width: 100%;
+  }
+  .pay-review-grid {
+    grid-template-columns: 1fr;
+  }
+  .pay-missing-cta {
+    width: 100%;
+  }
+  .pay-participants-banner {
+    padding: 28px 0;
+  }
+  .pay-banner-summary {
+    padding: 16px;
+  }
+  .pay-banner-summary-thumb {
+    width: 76px;
+    height: 60px;
+  }
+  .pay-actions--participants {
+    flex-direction: column-reverse;
+  }
+  .pay-actions-primary {
+    min-width: 0;
+  }
   .pay-actions {
     flex-direction: column;
   }
   .pay-actions .btn {
     width: 100%;
+  }
+  .pay-auth-body {
+    padding: 30px 20px 26px;
+  }
+  .pay-auth-title {
+    font-size: 1.22rem;
   }
 
   /* 10. Compact 2-Column Footer on Mobile */
@@ -2282,5 +2840,8 @@ details.itin-item[open] .itin-chevron {
   .tours-grid .tour-price {
     font-size: 0.82rem;
     white-space: nowrap;
+  }
+  .pay-banner-summary-meta {
+    grid-template-columns: 1fr;
   }
 }

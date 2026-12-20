@@ -8,6 +8,8 @@ use App\Models\User;
 use Filament\Auth\Pages\Login;
 use Filament\Facades\Filament;
 use Filament\Panel;
+use Filament\Support\Icons\Heroicon;
+use Filament\View\PanelsIconAlias;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -90,6 +92,29 @@ class AdminLoginTest extends TestCase
         $response = $this->actingAs($adminUser)->get("http://{$adminDomain}/");
 
         $response->assertOk();
+    }
+
+    public function test_admin_panel_sidebar_is_collapsible_on_desktop_with_end_border_styles(): void
+    {
+        $adminDomain = (string) config('app.admin_domain');
+        $adminUser = User::factory()->admin()->create();
+
+        $response = $this->actingAs($adminUser)->get("http://{$adminDomain}/");
+
+        $response->assertOk();
+        $adminPanel = Filament::getPanel('admin');
+
+        $this->assertTrue($adminPanel->isSidebarCollapsibleOnDesktop());
+        $this->assertSame(Heroicon::OutlinedBars3, $adminPanel->getIcons()[PanelsIconAlias::SIDEBAR_COLLAPSE_BUTTON] ?? null);
+        $this->assertSame(Heroicon::OutlinedBars3, $adminPanel->getIcons()[PanelsIconAlias::SIDEBAR_EXPAND_BUTTON] ?? null);
+        $response->assertSee('fi-body-has-sidebar-collapsible-on-desktop', false);
+        $response->assertSee('fi-topbar-open-collapse-sidebar-btn', false);
+        $response->assertSee('fi-topbar-close-collapse-sidebar-btn', false);
+        $response->assertSee('M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5', false);
+        $response->assertDontSee('m15.75 19.5-7.5-7.5 7.5-7.5', false);
+        $response->assertDontSee('m8.25 4.5 7.5 7.5-7.5 7.5', false);
+        $response->assertSee('.fi-panel-admin .fi-sidebar', false);
+        $response->assertSee('border-inline-end: 1px solid var(--gray-200);', false);
     }
 
     public function test_authenticated_backoffice_user_visiting_admin_login_redirects_to_admin_root(): void

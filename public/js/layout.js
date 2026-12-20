@@ -8,6 +8,7 @@
     home: '/',
     tours: '/tours',
     tourDetail: '/tour-detail',
+    participants: '/participants',
     payment: '/payment',
     gallery: '/gallery',
     companyProfile: '/company-profile',

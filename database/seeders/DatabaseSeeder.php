@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             GallerySeeder::class,
             HomePageSeeder::class,
             FooterPageSeeder::class,
+            CompanyProfilePageSeeder::class,
         ]);
 
         User::factory()->superAdmin()->create([

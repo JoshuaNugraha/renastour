@@ -2,6 +2,33 @@
 
 use Illuminate\Support\Str;
 
+$baseSessionCookie = (string) env(
+    'SESSION_COOKIE',
+    Str::slug((string) env('APP_NAME', 'laravel')).'-session'
+);
+
+$adminSessionCookie = (string) env('ADMIN_SESSION_COOKIE', $baseSessionCookie.'-admin');
+$customerSessionCookie = (string) env('CUSTOMER_SESSION_COOKIE', $baseSessionCookie.'-customer');
+
+$sessionDomain = env('SESSION_DOMAIN');
+
+if ($sessionDomain === null || $sessionDomain === '') {
+    $appDomain = (string) (env('APP_DOMAIN') ?: (parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST) ?: 'localhost'));
+    $rootDomain = (string) preg_replace('/^www\./i', '', $appDomain);
+    $portalDomain = (string) (env('APP_PORTAL_DOMAIN') ?: 'portal.'.$rootDomain);
+
+    if (
+        $rootDomain !== ''
+        && str_contains($rootDomain, '.')
+        && filter_var($rootDomain, FILTER_VALIDATE_IP) === false
+        && str_ends_with(strtolower($portalDomain), '.'.strtolower($rootDomain))
+    ) {
+        $sessionDomain = '.'.$rootDomain;
+    } else {
+        $sessionDomain = null;
+    }
+}
+
 return [
 
     /*
@@ -127,10 +154,13 @@ return [
     |
     */
 
-    'cookie' => env(
-        'SESSION_COOKIE',
-        Str::slug((string) env('APP_NAME', 'laravel')).'-session'
-    ),
+    'cookie' => $customerSessionCookie,
+
+    'admin_cookie' => $adminSessionCookie,
+
+    'customer_cookie' => $customerSessionCookie,
+
+    'customer_domain' => $sessionDomain,
 
     /*
     |--------------------------------------------------------------------------
@@ -156,7 +186,7 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN'),
+    'domain' => $sessionDomain,
 
     /*
     |--------------------------------------------------------------------------

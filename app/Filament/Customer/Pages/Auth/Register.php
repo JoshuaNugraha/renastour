@@ -4,14 +4,16 @@ declare(strict_types=1);
 
 namespace App\Filament\Customer\Pages\Auth;
 
-use App\Models\User;
-use App\Notifications\VerifyCustomerEmail;
 use App\Services\CustomerRegistrationService;
+use App\Services\UserService;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Auth\Events\Registered;
 use Filament\Auth\Http\Responses\Contracts\RegistrationResponse;
 use Filament\Auth\Pages\Register as BaseRegister;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Component;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Livewire\Features\SupportRedirects\Redirector;
@@ -55,9 +57,7 @@ class Register extends BaseRegister
 
         event(new Registered($registeredUser));
 
-        if ($registeredUser instanceof User) {
-            $registeredUser->notify(new VerifyCustomerEmail);
-        }
+        $this->sendEmailVerificationNotification($registeredUser);
 
         Notification::make()
             ->title('Pendaftaran berhasil')
@@ -81,5 +81,34 @@ class Register extends BaseRegister
     protected function handleRegistration(#[SensitiveParameter] array $data): Model
     {
         return app(CustomerRegistrationService::class)->register($data);
+    }
+
+    protected function sendEmailVerificationNotification(Model $user): void
+    {
+        if (! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail()) {
+            return;
+        }
+
+        $user->sendEmailVerificationNotification();
+    }
+
+    protected function getPasswordFormComponent(): Component
+    {
+        /** @var TextInput $component */
+        $component = parent::getPasswordFormComponent();
+
+        return $component
+            ->minLength(UserService::PASSWORD_MIN_LENGTH)
+            ->maxLength(UserService::PASSWORD_MAX_LENGTH);
+    }
+
+    protected function getPasswordConfirmationFormComponent(): Component
+    {
+        /** @var TextInput $component */
+        $component = parent::getPasswordConfirmationFormComponent();
+
+        return $component
+            ->minLength(UserService::PASSWORD_MIN_LENGTH)
+            ->maxLength(UserService::PASSWORD_MAX_LENGTH);
     }
 }

@@ -199,4 +199,6 @@
         border-bottom: 1px solid var(--rt-border) !important;
         box-shadow: var(--rt-shadow-sm) !important;
     }
+
+@include('filament.partials.change-password-widget-styles')
 </style>

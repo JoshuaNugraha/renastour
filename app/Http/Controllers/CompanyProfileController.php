@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Services\CompanyProfileSettingService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,9 +13,16 @@ class CompanyProfileController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(CompanyProfileSettingService $companyProfileSettingService): View
     {
-        return view('visitor.company-profile');
+        $companyProfilePage = $companyProfileSettingService->getCompanyProfilePage();
+        $companyProfile = $companyProfileSettingService->getVisitorPayload($companyProfilePage);
+
+        return view('visitor.company-profile', [
+            'companyProfile' => $companyProfile,
+            'seoData' => $companyProfileSettingService->buildPageSeoData($companyProfile),
+            'seoImageAlt' => $companyProfile['story']['image_alt'],
+        ]);
     }
 
     /**

@@ -372,6 +372,7 @@ class VisitorToursTest extends TestCase
         $this->get("http://{$mainDomain}/tour-detail/{$tour->slug}")
             ->assertOk()
             ->assertSee('Tanya Jadwal via WhatsApp')
+            ->assertDontSee('Lanjut ke Info Peserta')
             ->assertDontSee('Lanjut ke Pembayaran');
     }
 

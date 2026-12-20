@@ -152,7 +152,7 @@
             </div>
 
             <button type="button" id="v5-go-pay" class="btn btn-gold" style="width: 100%; padding: 15px;">
-              Lanjut ke Pembayaran
+              Lanjut ke Info Peserta
             </button>
           @else
             <div style="background: var(--pearl); border-radius: 14px; padding: 16px; margin-bottom: 18px; font-size: 0.9rem; color: var(--ink-muted);">
@@ -414,10 +414,11 @@
               priceAdult: adultPrice,
               priceChild: childPrice,
               total: a * adultPrice + c * childPrice,
+              imageUrl: Array.isArray(tourDetailData.images) && tourDetailData.images[0] ? tourDetailData.images[0].url : null,
               detailUrl: tourDetailData.detail_url
             }));
           } catch (e) {}
-          window.location.href = window.RENAS_ROUTES.payment;
+          window.location.href = window.RENAS_ROUTES.participants;
         });
       }
 

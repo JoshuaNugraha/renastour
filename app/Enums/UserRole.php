@@ -38,6 +38,28 @@ enum UserRole: string implements HasLabel
     /**
      * @return list<string>
      */
+    public static function backofficeValues(): array
+    {
+        return array_column(self::backofficeRoles(), 'value');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function backofficeOptions(): array
+    {
+        $options = [];
+
+        foreach (self::backofficeRoles() as $userRole) {
+            $options[$userRole->value] = $userRole->getLabel();
+        }
+
+        return $options;
+    }
+
+    /**
+     * @return list<string>
+     */
     public static function values(): array
     {
         return array_column(self::cases(), 'value');

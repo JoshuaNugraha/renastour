@@ -7,6 +7,7 @@ namespace App\Filament\Resources\Settings\Pages;
 use App\Enums\PageKey;
 use App\Filament\Resources\Settings\SettingResource;
 use App\Models\Page;
+use App\Services\CompanyProfileSettingService;
 use App\Services\FooterSettingService;
 use App\Services\HomeSettingService;
 use App\Services\SettingService;
@@ -24,14 +25,20 @@ class EditSetting extends EditRecord
 
     protected FooterSettingService $footerSettingService;
 
+    protected CompanyProfileSettingService $companyProfileSettingService;
+
+    protected ?string $previousCompanyProfileMediaUuid = null;
+
     public function boot(
         SettingService $settingService,
         HomeSettingService $homeSettingService,
         FooterSettingService $footerSettingService,
+        CompanyProfileSettingService $companyProfileSettingService,
     ): void {
         $this->settingService = $settingService;
         $this->homeSettingService = $homeSettingService;
         $this->footerSettingService = $footerSettingService;
+        $this->companyProfileSettingService = $companyProfileSettingService;
     }
 
     public function getTitle(): string
@@ -58,7 +65,17 @@ class EditSetting extends EditRecord
                 ...$this->settingService->getFormState(),
                 ...$this->footerSettingService->getFormState($pageRecord),
             ],
+            PageKey::CompanyProfile => $this->companyProfileSettingService->getFormState($pageRecord),
         };
+    }
+
+    protected function beforeValidate(): void
+    {
+        $pageRecord = $this->getPageRecord();
+
+        if ($pageRecord->page === PageKey::CompanyProfile) {
+            $this->previousCompanyProfileMediaUuid = $pageRecord->getCompanyProfileStoryMedia()?->uuid;
+        }
     }
 
     /**
@@ -73,6 +90,7 @@ class EditSetting extends EditRecord
         return match ($record->page) {
             PageKey::Home => $this->homeSettingService->updateHome($record, $data),
             PageKey::Footer => $this->footerSettingService->updateSettingAndFooter($record, $data),
+            PageKey::CompanyProfile => $this->companyProfileSettingService->updateCompanyProfile($record, $data),
         };
     }
 
@@ -82,6 +100,14 @@ class EditSetting extends EditRecord
 
         if ($pageRecord->page === PageKey::Home) {
             $this->homeSettingService->syncHomeHeroesSeo($pageRecord);
+        }
+
+        if ($pageRecord->page === PageKey::CompanyProfile) {
+            $this->companyProfileSettingService->syncStoryImageMetadata(
+                $pageRecord,
+                $this->previousCompanyProfileMediaUuid,
+            );
+            $this->previousCompanyProfileMediaUuid = null;
         }
     }
 

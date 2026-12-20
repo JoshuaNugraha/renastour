@@ -6,6 +6,8 @@ namespace App\Providers\Filament;
 
 use App\Filament\Customer\Pages\Auth\Login;
 use App\Filament\Customer\Pages\Auth\Register;
+use App\Filament\Pages\Auth\EditProfile;
+use App\Filament\Widgets\ChangePasswordWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -41,6 +43,7 @@ class CustomerPanelProvider extends PanelProvider
             ->font('Plus Jakarta Sans')
             ->login(Login::class)
             ->registration(Register::class)
+            ->profile(EditProfile::class, isSimple: false)
             ->navigation(false)
             ->colors([
                 'primary' => Color::hex('#1E64A8'),
@@ -69,6 +72,7 @@ class CustomerPanelProvider extends PanelProvider
             ->discoverWidgets(in: app_path('Filament/Customer/Widgets'), for: 'App\Filament\Customer\Widgets')
             ->widgets([
                 AccountWidget::class,
+                ChangePasswordWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

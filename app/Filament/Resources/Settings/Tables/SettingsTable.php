@@ -27,6 +27,7 @@ class SettingsTable
                     ->state(static fn (Page $record): string => match ($record->page) {
                         PageKey::Home => 'Hero slider, portal grid, edukasi tour, dan testimoni.',
                         PageKey::Footer => 'Kontak & perusahaan, navigasi, destinasi populer, metode pembayaran, dan copyright.',
+                        PageKey::CompanyProfile => 'Banner, cerita perusahaan, statistik, serta visi, misi, dan informasi kantor.',
                     })
                     ->wrap(),
                 TextColumn::make('updater.name')

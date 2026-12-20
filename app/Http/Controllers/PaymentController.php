@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
+use App\Services\PaymentAccessService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,9 +14,14 @@ class PaymentController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(Request $request, PaymentAccessService $paymentAccessService): View
     {
-        return view('visitor.payment');
+        $authenticatedUser = $request->user();
+
+        return view(
+            'visitor.payment',
+            $paymentAccessService->getPaymentViewData($authenticatedUser instanceof User ? $authenticatedUser : null),
+        );
     }
 
     /**
