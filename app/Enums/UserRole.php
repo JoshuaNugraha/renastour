@@ -11,6 +11,7 @@ enum UserRole: string implements HasLabel
     case SuperAdmin = 'super_admin';
     case Admin = 'admin';
     case Employee = 'employee';
+    case Customer = 'customer';
 
     public function getLabel(): string
     {
@@ -18,7 +19,20 @@ enum UserRole: string implements HasLabel
             self::SuperAdmin => 'Super Admin',
             self::Admin => 'Admin',
             self::Employee => 'Employee',
+            self::Customer => 'Customer',
         };
+    }
+
+    /**
+     * @return list<self>
+     */
+    public static function backofficeRoles(): array
+    {
+        return [
+            self::SuperAdmin,
+            self::Admin,
+            self::Employee,
+        ];
     }
 
     /**

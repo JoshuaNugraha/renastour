@@ -37,6 +37,7 @@ class VisitorPagesTest extends TestCase
         $response->assertOk();
         $response->assertSee($expectedHeading, false);
         $response->assertSee('css/style.css', false);
+        $response->assertSee(json_encode(route('filament.customer.auth.login')), false);
     }
 
     public function test_visitor_routes_return_404_on_admin_subdomain(): void

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Models\Gallery;
+use App\Models\GalleryCategory;
 use App\Models\HomeHero;
 use App\Models\User;
 use App\Services\SeoService;
@@ -46,6 +48,39 @@ class AppServiceProvider extends ServiceProvider
                 }
 
                 app(SeoService::class)->syncAutomaticForHomeHero($mediaModel);
+            }
+
+            if ($mediaModel instanceof GalleryCategory && $event->media->collection_name === GalleryCategory::COVER_IMAGE_MEDIA_COLLECTION) {
+                $altText = $mediaModel->getSeoImageAlt();
+
+                if ($event->media->name !== $altText || $event->media->getCustomProperty('alt') !== $altText) {
+                    $event->media->name = $altText;
+                    $event->media->setCustomProperty('alt', $altText);
+                    $event->media->saveQuietly();
+                }
+
+                app(SeoService::class)->syncAutomaticForGalleryCategory($mediaModel);
+            }
+
+            if (
+                $mediaModel instanceof Gallery
+                && in_array($event->media->collection_name, [Gallery::MEDIA_COLLECTION, Gallery::VIDEO_MEDIA_COLLECTION], true)
+            ) {
+                $altText = $mediaModel->getImageAlt();
+
+                if ($event->media->name !== $altText || $event->media->getCustomProperty('alt') !== $altText) {
+                    $event->media->name = $altText;
+                    $event->media->setCustomProperty('alt', $altText);
+                    $event->media->saveQuietly();
+                }
+
+                $seoService = app(SeoService::class);
+                $seoService->syncAutomaticForGallery($mediaModel);
+
+                $category = $mediaModel->category()->with('media')->first();
+                if ($category !== null && $category->getCoverImageMedia() === null) {
+                    $seoService->syncAutomaticForGalleryCategory($category);
+                }
             }
         });
 

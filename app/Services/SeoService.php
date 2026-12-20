@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\SeoRobots;
+use App\Models\Gallery;
+use App\Models\GalleryCategory;
 use App\Models\HomeHero;
 use App\Models\Tour;
 use App\Models\TourCategory;
@@ -38,6 +40,16 @@ class SeoService
         'singapore' => 'assets/images/singapore-hero.jpg',
         'thailand' => 'assets/images/thailand-hero.jpg',
         'vietnam' => 'assets/images/vietnam-hero.jpg',
+    ];
+
+    /**
+     * @var array<string, string>
+     */
+    private const array GALLERY_CATEGORY_SLUG_PRIMARY_ASSETS = [
+        'singapore' => 'assets/images/singapore-hero.jpg',
+        'thailand' => 'assets/images/thailand-hero.jpg',
+        'vietnam' => 'assets/images/vietnam-hero.jpg',
+        'momen-peserta' => 'assets/images/travelers-group.jpg',
     ];
 
     private const string DEFAULT_FALLBACK_ASSET = 'assets/images/travelers-group.jpg';
@@ -131,6 +143,50 @@ class SeoService
         $automaticAttributes = $this->buildDefaultAttributesForHomeHero($homeHero);
 
         $this->persistSeoRecord($homeHero, $automaticAttributes, $automaticAttributes);
+    }
+
+    /**
+     * Sync SEO attributes automatically from a GalleryCategory record's fields and Spatie cover/gallery image.
+     */
+    public function syncAutomaticForGalleryCategory(GalleryCategory $galleryCategory): void
+    {
+        $galleryCategory->unsetRelation('media');
+        $coverMedia = $galleryCategory->getCoverImageMedia();
+
+        if ($coverMedia !== null) {
+            $altText = $galleryCategory->getSeoImageAlt();
+
+            if ($coverMedia->name !== $altText || $coverMedia->getCustomProperty('alt') !== $altText) {
+                $coverMedia->name = $altText;
+                $coverMedia->setCustomProperty('alt', $altText);
+                $coverMedia->saveQuietly();
+            }
+        }
+
+        $automaticAttributes = $this->buildDefaultAttributesForGalleryCategory($galleryCategory);
+
+        $this->persistSeoRecord($galleryCategory, $automaticAttributes, $automaticAttributes);
+    }
+
+    /**
+     * Sync SEO attributes automatically from a Gallery record's fields and Spatie media (photo/poster/video).
+     */
+    public function syncAutomaticForGallery(Gallery $gallery): void
+    {
+        $gallery->unsetRelation('media');
+        $altText = $gallery->getImageAlt();
+
+        foreach ([$gallery->getImageMedia(), $gallery->getVideoMedia()] as $mediaItem) {
+            if ($mediaItem !== null && ($mediaItem->name !== $altText || $mediaItem->getCustomProperty('alt') !== $altText)) {
+                $mediaItem->name = $altText;
+                $mediaItem->setCustomProperty('alt', $altText);
+                $mediaItem->saveQuietly();
+            }
+        }
+
+        $automaticAttributes = $this->buildDefaultAttributesForGallery($gallery);
+
+        $this->persistSeoRecord($gallery, $automaticAttributes, $automaticAttributes);
     }
 
     /**
@@ -275,6 +331,41 @@ class SeoService
         return (string) config('seo.description.fallback');
     }
 
+    public function defaultDescriptionForGalleryCategory(GalleryCategory $galleryCategory): string
+    {
+        if ($galleryCategory->description !== null && trim($galleryCategory->description) !== '') {
+            return Str::limit(trim($galleryCategory->description), 160);
+        }
+
+        return Str::limit(
+            "Dokumentasi foto perjalanan kategori {$galleryCategory->name} bersama Renas Tour.",
+            160,
+        );
+    }
+
+    public function defaultDescriptionForGallery(Gallery $gallery): string
+    {
+        if ($gallery->description !== null && trim($gallery->description) !== '') {
+            return Str::limit(trim($gallery->description), 160);
+        }
+
+        $mediaLabel = $gallery->isVideo() ? 'video' : 'foto';
+        $location = $gallery->getDisplayLocation();
+        $categoryName = $gallery->category?->name;
+
+        if ($categoryName !== null && strcasecmp($location, $categoryName) !== 0) {
+            return Str::limit(
+                "Dokumentasi {$mediaLabel} {$gallery->title} di {$location} ({$categoryName}) bersama Renas Tour.",
+                160,
+            );
+        }
+
+        return Str::limit(
+            "Dokumentasi {$mediaLabel} {$gallery->title} ({$location}) bersama Renas Tour.",
+            160,
+        );
+    }
+
     public function defaultAssetPathForTour(Tour $tour): string
     {
         $categorySlug = $tour->category?->slug ?? '';
@@ -287,6 +378,20 @@ class SeoService
     public function defaultAssetPathForCategory(TourCategory $tourCategory): string
     {
         return self::CATEGORY_SLUG_PRIMARY_ASSETS[$tourCategory->slug]
+            ?? self::DEFAULT_FALLBACK_ASSET;
+    }
+
+    public function defaultAssetPathForGalleryCategory(GalleryCategory $galleryCategory): string
+    {
+        return self::GALLERY_CATEGORY_SLUG_PRIMARY_ASSETS[$galleryCategory->slug]
+            ?? self::DEFAULT_FALLBACK_ASSET;
+    }
+
+    public function defaultAssetPathForGallery(Gallery $gallery): string
+    {
+        $categorySlug = $gallery->category?->slug ?? '';
+
+        return self::GALLERY_CATEGORY_SLUG_PRIMARY_ASSETS[$categorySlug]
             ?? self::DEFAULT_FALLBACK_ASSET;
     }
 
@@ -383,7 +488,7 @@ class SeoService
      * @param  array<string, mixed>  $rawSeoData
      * @param  array<string, ?string>  $defaults
      */
-    private function persistSeoRecord(Tour|TourCategory|HomeHero $model, array $rawSeoData, array $defaults): void
+    private function persistSeoRecord(Tour|TourCategory|HomeHero|GalleryCategory|Gallery $model, array $rawSeoData, array $defaults): void
     {
         $existingSeo = $model->seo()->first();
         $previousImage = $this->normalizeImageValue($existingSeo?->image);
@@ -476,6 +581,58 @@ class SeoService
             'author' => self::DEFAULT_AUTHOR,
             'robots' => SeoRobots::IndexFollow->value,
             'canonical_url' => route('visitor.home'),
+        ];
+    }
+
+    /**
+     * @return array{title: string, description: string, image: ?string, author: string, robots: string, canonical_url: string}
+     */
+    private function buildDefaultAttributesForGalleryCategory(GalleryCategory $galleryCategory): array
+    {
+        $coverMedia = $galleryCategory->getCoverImageMedia();
+        $primaryGalleryMedia = $coverMedia === null ? $galleryCategory->getPrimaryGalleryMedia() : null;
+        $resolvedImage = $coverMedia !== null
+            ? ltrim($coverMedia->getPathRelativeToRoot(), '/')
+            : ($primaryGalleryMedia !== null
+                ? ltrim($primaryGalleryMedia->getPathRelativeToRoot(), '/')
+                : $this->ensureDefaultSeoImageExists($this->defaultAssetPathForGalleryCategory($galleryCategory)));
+
+        return [
+            'title' => "Gallery {$galleryCategory->name}",
+            'description' => $this->defaultDescriptionForGalleryCategory($galleryCategory),
+            'image' => $resolvedImage,
+            'author' => self::DEFAULT_AUTHOR,
+            'robots' => SeoRobots::IndexFollow->value,
+            'canonical_url' => route('visitor.gallery', ['cat' => $galleryCategory->slug]),
+        ];
+    }
+
+    /**
+     * @return array{title: string, description: string, image: ?string, author: string, robots: string, canonical_url: string}
+     */
+    private function buildDefaultAttributesForGallery(Gallery $gallery): array
+    {
+        $imageMedia = $gallery->getImageMedia();
+        $categoryCoverMedia = $imageMedia === null && $gallery->isVideo()
+            ? $gallery->category?->getCoverImageMedia()
+            : null;
+        $resolvedImage = $imageMedia !== null
+            ? ltrim($imageMedia->getPathRelativeToRoot(), '/')
+            : ($categoryCoverMedia !== null
+                ? ltrim($categoryCoverMedia->getPathRelativeToRoot(), '/')
+                : $this->ensureDefaultSeoImageExists($this->defaultAssetPathForGallery($gallery)));
+
+        $categorySlug = $gallery->category?->slug;
+
+        return [
+            'title' => $gallery->title,
+            'description' => $this->defaultDescriptionForGallery($gallery),
+            'image' => $resolvedImage,
+            'author' => self::DEFAULT_AUTHOR,
+            'robots' => SeoRobots::IndexFollow->value,
+            'canonical_url' => $categorySlug !== null
+                ? route('visitor.gallery', ['cat' => $categorySlug])
+                : route('visitor.gallery'),
         ];
     }
 

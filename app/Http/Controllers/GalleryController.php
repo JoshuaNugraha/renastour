@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\VisitorGalleryFilterRequest;
+use App\Services\VisitorGalleryService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 
@@ -12,9 +14,17 @@ class GalleryController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): View
+    public function index(VisitorGalleryFilterRequest $request, VisitorGalleryService $visitorGalleryService): View
     {
-        return view('visitor.gallery');
+        $gallery = $visitorGalleryService->getGalleryData($request->filterParams());
+        $selectedCategory = $gallery['selected_category'];
+
+        return view('visitor.gallery', [
+            'gallery' => $gallery,
+            'seoModel' => $selectedCategory,
+            'seoData' => $selectedCategory === null ? $visitorGalleryService->buildGalleryPageSeoData($gallery) : null,
+            'seoImageAlt' => $gallery['seo_image_alt'],
+        ]);
     }
 
     /**

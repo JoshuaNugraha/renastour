@@ -11,6 +11,7 @@
     payment: '/payment',
     gallery: '/gallery',
     companyProfile: '/company-profile',
+    portalLogin: '/login',
     logo: '/assets/logo.jpg'
   };
 
@@ -54,10 +55,19 @@
                 `<a href="${item.href}" class="v5-nav-link ${page === item.id ? 'active' : ''}">${item.label}</a>`
             )
             .join('')}
+          <a href="${routes.portalLogin}" class="btn btn-outline v5-nav-mobile-cta">Login</a>
           <a href="${routes.tours}" class="btn btn-gold v5-nav-mobile-cta">Cari Paket Tour</a>
         </nav>
 
         <div class="v5-header-right">
+          <a href="${routes.portalLogin}" class="btn btn-outline v5-header-cta" style="padding: 10px 20px;">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+              <polyline points="10 17 15 12 10 7"></polyline>
+              <line x1="15" y1="12" x2="3" y2="12"></line>
+            </svg>
+            Login
+          </a>
           <a href="${routes.tours}" class="btn btn-gold v5-header-cta" style="padding: 10px 22px;">Cari Paket Tour</a>
           <button type="button" class="v5-burger" id="v5-burger" aria-label="Buka menu">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">

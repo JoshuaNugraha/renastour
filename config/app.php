@@ -60,6 +60,8 @@ return [
 
     'admin_domain' => (string) (env('APP_ADMIN_DOMAIN') ?: 'admin.'.preg_replace('/^www\./i', '', $appDomain)),
 
+    'portal_domain' => (string) (env('APP_PORTAL_DOMAIN') ?: 'portal.'.preg_replace('/^www\./i', '', $appDomain)),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -43,9 +43,9 @@ class AdminLoginTest extends TestCase
         $this->get("http://{$mainDomain}/admin")->assertNotFound();
     }
 
-    public function test_valid_credentials_authenticate_user_via_admin_login(): void
+    public function test_valid_credentials_authenticate_backoffice_user_via_admin_login(): void
     {
-        $user = User::factory()->create([
+        $adminUser = User::factory()->admin()->create([
             'password' => 'secret-password',
         ]);
 
@@ -53,19 +53,19 @@ class AdminLoginTest extends TestCase
 
         Livewire::test(Login::class)
             ->fillForm([
-                'email' => $user->email,
+                'email' => $adminUser->email,
                 'password' => 'secret-password',
             ])
             ->call('authenticate')
             ->assertHasNoFormErrors()
             ->assertRedirect();
 
-        $this->assertAuthenticatedAs($user);
+        $this->assertAuthenticatedAs($adminUser);
     }
 
     public function test_invalid_credentials_reject_admin_login(): void
     {
-        $user = User::factory()->create([
+        $adminUser = User::factory()->admin()->create([
             'password' => 'secret-password',
         ]);
 
@@ -73,7 +73,7 @@ class AdminLoginTest extends TestCase
 
         Livewire::test(Login::class)
             ->fillForm([
-                'email' => $user->email,
+                'email' => $adminUser->email,
                 'password' => 'wrong-password',
             ])
             ->call('authenticate')
@@ -82,31 +82,52 @@ class AdminLoginTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_authenticated_user_can_access_admin_panel_on_admin_subdomain(): void
+    public function test_authenticated_backoffice_user_can_access_admin_panel_on_admin_subdomain(): void
     {
         $adminDomain = (string) config('app.admin_domain');
-        $user = User::factory()->create();
+        $adminUser = User::factory()->admin()->create();
 
-        $response = $this->actingAs($user)->get("http://{$adminDomain}/");
+        $response = $this->actingAs($adminUser)->get("http://{$adminDomain}/");
 
         $response->assertOk();
     }
 
-    public function test_authenticated_user_visiting_admin_login_redirects_to_admin_root(): void
+    public function test_authenticated_backoffice_user_visiting_admin_login_redirects_to_admin_root(): void
     {
         $adminDomain = (string) config('app.admin_domain');
-        $user = User::factory()->create();
+        $adminUser = User::factory()->admin()->create();
 
-        $response = $this->actingAs($user)->get("http://{$adminDomain}/login");
+        $response = $this->actingAs($adminUser)->get("http://{$adminDomain}/login");
 
         $response->assertRedirect("http://{$adminDomain}");
     }
 
-    public function test_user_can_only_access_admin_panel(): void
+    public function test_customer_cannot_access_admin_panel(): void
     {
-        $user = User::factory()->create();
+        $adminDomain = (string) config('app.admin_domain');
+        $customerUser = User::factory()->customer()->create();
 
-        $this->assertTrue($user->canAccessPanel(Panel::make()->id('admin')));
-        $this->assertFalse($user->canAccessPanel(Panel::make()->id('customer')));
+        $response = $this->actingAs($customerUser)->get("http://{$adminDomain}/");
+
+        $response->assertForbidden();
+    }
+
+    public function test_panel_access_matches_user_roles(): void
+    {
+        $backofficeUser = User::factory()->admin()->create();
+        $customerUser = User::factory()->customer()->create();
+        $userWithoutRole = User::factory()->create();
+
+        $adminPanel = Panel::make()->id('admin');
+        $customerPanel = Panel::make()->id('customer');
+
+        $this->assertTrue($backofficeUser->canAccessPanel($adminPanel));
+        $this->assertFalse($backofficeUser->canAccessPanel($customerPanel));
+
+        $this->assertFalse($customerUser->canAccessPanel($adminPanel));
+        $this->assertTrue($customerUser->canAccessPanel($customerPanel));
+
+        $this->assertFalse($userWithoutRole->canAccessPanel($adminPanel));
+        $this->assertFalse($userWithoutRole->canAccessPanel($customerPanel));
     }
 }

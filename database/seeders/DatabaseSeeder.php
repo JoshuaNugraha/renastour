@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RoleSeeder::class,
+            CustomerSeeder::class,
             SettingSeeder::class,
             TourCategorySeeder::class,
             TourSeeder::class,
@@ -26,6 +27,8 @@ class DatabaseSeeder extends Seeder
             ItinerarySeeder::class,
             TourPhotoSeeder::class,
             TourSeoSeeder::class,
+            GalleryCategorySeeder::class,
+            GallerySeeder::class,
             HomePageSeeder::class,
             FooterPageSeeder::class,
         ]);

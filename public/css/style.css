@@ -1521,15 +1521,72 @@ details.itin-item[open] .itin-chevron {
   aspect-ratio: 16 / 9;
 }
 
-.gal-item img {
+.gal-item img,
+.gal-item video {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
   transition: transform 0.6s var(--ease);
 }
 
-.gal-item:hover img {
+.gal-item:hover img,
+.gal-item:hover video {
   transform: scale(1.06);
+}
+
+.gal-type-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(23, 53, 88, 0.78);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+.gal-play-badge {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  width: 58px;
+  height: 58px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(23, 53, 88, 0.72);
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  color: #fff;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.35);
+  transition: transform 0.25s var(--ease), background-color 0.25s var(--ease);
+  pointer-events: none;
+}
+
+.gal-item:hover .gal-play-badge {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: var(--azure);
+}
+
+.gal-lb-media {
+  max-width: 88vw;
+  max-height: 76vh;
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+}
+
+.gal-lb-video {
+  background: #0f172a;
 }
 
 .gal-cap {
@@ -2084,6 +2141,16 @@ details.itin-item[open] .itin-chevron {
   .gal-cap h4 {
     font-size: 0.86rem;
     line-height: 1.25;
+  }
+  .gal-play-badge {
+    width: 44px;
+    height: 44px;
+  }
+  .gal-type-pill {
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    font-size: 0.66rem;
   }
 
   /* 9. Tours, Tour Detail, Payment & Company Profile Polish */

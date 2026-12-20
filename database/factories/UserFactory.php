@@ -69,4 +69,9 @@ class UserFactory extends Factory
     {
         return $this->withRole(UserRole::Employee);
     }
+
+    public function customer(): static
+    {
+        return $this->withRole(UserRole::Customer);
+    }
 }

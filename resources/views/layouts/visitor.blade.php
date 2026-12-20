@@ -126,6 +126,7 @@
       payment: @json(route('visitor.payment')),
       gallery: @json(route('visitor.gallery')),
       companyProfile: @json(route('visitor.company-profile')),
+      portalLogin: @json(route('filament.customer.auth.login')),
       logo: @json(asset('assets/logo.jpg'))
     };
     window.RENAS_SETTINGS = @json($siteSettingPayload ?? []);

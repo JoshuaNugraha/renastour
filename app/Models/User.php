@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,7 +18,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements FilamentUser
+class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasRoles, Notifiable;
@@ -38,7 +38,11 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return $panel->getId() === 'admin';
+        return match ($panel->getId()) {
+            'admin' => $this->hasBackofficeRole(),
+            'customer' => $this->isCustomer() && $this->hasVerifiedEmail(),
+            default => false,
+        };
     }
 
     public function isSuperAdmin(): bool
@@ -56,8 +60,13 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasRole(UserRole::Employee);
     }
 
+    public function isCustomer(): bool
+    {
+        return $this->hasRole(UserRole::Customer);
+    }
+
     public function hasBackofficeRole(): bool
     {
-        return $this->hasAnyRole(UserRole::cases());
+        return $this->hasAnyRole(UserRole::backofficeRoles());
     }
 }

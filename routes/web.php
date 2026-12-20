@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\CustomerEmailVerificationController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PaymentController;
@@ -18,4 +19,11 @@ Route::domain((string) config('app.domain'))->group(function (): void {
     Route::get('/payment', [PaymentController::class, 'index'])->name('visitor.payment');
     Route::get('/gallery', [GalleryController::class, 'index'])->name('visitor.gallery');
     Route::get('/company-profile', [CompanyProfileController::class, 'index'])->name('visitor.company-profile');
+});
+
+Route::domain((string) config('app.portal_domain'))->group(function (): void {
+    Route::get('/email/verify/{id}/{hash}', [CustomerEmailVerificationController::class, 'show'])
+        ->middleware(['signed', 'throttle:6,1'])
+        ->whereNumber('id')
+        ->name('portal.verification.verify');
 });
