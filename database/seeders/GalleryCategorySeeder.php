@@ -14,7 +14,7 @@ class GalleryCategorySeeder extends Seeder
     ) {}
 
     /**
-     * Seed default gallery categories from the static visitor gallery page idempotently.
+     * Seed gallery categories from categorized media folders with Spatie Media cover images and Laravel SEO idempotently.
      */
     public function run(): void
     {

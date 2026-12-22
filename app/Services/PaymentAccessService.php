@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 class PaymentAccessService
 {
+    public function __construct(
+        private readonly MidtransService $midtransService,
+    ) {}
+
     public function canAccess(?User $authenticatedUser): bool
     {
         return $authenticatedUser instanceof User && $authenticatedUser->isVerifiedCustomer();
@@ -122,11 +126,25 @@ class PaymentAccessService
      *     },
      *     genderOptions: list<array{value: string, label: string}>,
      *     portalLoginUrl: string,
+     *     midtrans: array{
+     *         is_configured: bool,
+     *         is_production: bool,
+     *         client_key: string,
+     *         snap_js_url: string,
+     *     },
      * }
      */
     public function getPaymentViewData(?User $authenticatedUser): array
     {
-        return $this->buildCheckoutViewData($authenticatedUser, CustomerLoginRedirectTarget::Payment);
+        $viewData = $this->buildCheckoutViewData($authenticatedUser, CustomerLoginRedirectTarget::Payment);
+        $viewData['midtrans'] = [
+            'is_configured' => $this->midtransService->isConfigured(),
+            'is_production' => $this->midtransService->isProduction(),
+            'client_key' => $this->midtransService->getClientKey(),
+            'snap_js_url' => $this->midtransService->getSnapJsUrl(),
+        ];
+
+        return $viewData;
     }
 
     /**

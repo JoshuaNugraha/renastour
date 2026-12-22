@@ -6,6 +6,7 @@ use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\CustomerEmailVerificationController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MakePaymentController;
 use App\Http\Controllers\ParticipantInfoController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\TourController;
@@ -19,6 +20,15 @@ Route::domain((string) config('app.domain'))->group(function (): void {
     Route::get('/tour-detail/{tourSlug}', [TourDetailController::class, 'show'])->name('visitor.tour-detail.show');
     Route::get('/participants', [ParticipantInfoController::class, 'index'])->name('visitor.participants');
     Route::get('/payment', [PaymentController::class, 'index'])->name('visitor.payment');
+    Route::post('/payment', [PaymentController::class, 'store'])
+        ->middleware('throttle:15,1')
+        ->name('visitor.payment.store');
+    Route::get('/make-payment/{noForm}', [MakePaymentController::class, 'show'])
+        ->where('noForm', '[A-Za-z0-9\-]+')
+        ->name('visitor.make-payment');
+    Route::get('/payment/status/{id}', [PaymentController::class, 'show'])
+        ->middleware('throttle:30,1')
+        ->name('visitor.payment.show');
     Route::get('/gallery', [GalleryController::class, 'index'])->name('visitor.gallery');
     Route::get('/company-profile', [CompanyProfileController::class, 'index'])->name('visitor.company-profile');
 });

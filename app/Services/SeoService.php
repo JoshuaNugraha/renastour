@@ -46,8 +46,11 @@ class SeoService
      * @var array<string, string>
      */
     private const array GALLERY_CATEGORY_SLUG_PRIMARY_ASSETS = [
+        'dubai' => 'assets/gallery/Dubai/01-desert-safari-dubai.jpg',
+        'japan' => 'assets/gallery/Japan/01-rombongan-pohon-sakura-jepang.jpg',
+        'thailand' => 'assets/gallery/Thailand/01-rombongan-wat-arun-bangkok.jpg',
+        'tiongkok' => 'assets/gallery/Tiongkok/01-heaven-gate-gunung-tianmen-zhangjiajie.jpg',
         'singapore' => 'assets/images/singapore-hero.jpg',
-        'thailand' => 'assets/images/thailand-hero.jpg',
         'vietnam' => 'assets/images/vietnam-hero.jpg',
         'momen-peserta' => 'assets/images/travelers-group.jpg',
     ];

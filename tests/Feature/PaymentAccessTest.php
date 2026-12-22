@@ -155,7 +155,7 @@ class PaymentAccessTest extends TestCase
         $response->assertSee('id="v5-pay-review-section"', false);
         $response->assertSee('Ringkasan Info Pemesan &amp; Peserta', false);
         $response->assertSee("href=\"http://{$mainDomain}/participants?edit=1\"", false);
-        $response->assertSee('Konfirmasi &amp; Bayar', false);
+        $response->assertSee('Buat Pesanan', false);
         $response->assertDontSee('id="v5-participants-form"', false);
         $response->assertDontSee('id="v5-pay-auth-modal"', false);
         $response->assertDontSee('Anda harus login dulu', false);

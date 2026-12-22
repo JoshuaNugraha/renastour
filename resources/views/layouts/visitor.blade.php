@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
   @if (isset($seoModel))
     {!! seo($seoModel) !!}
   @elseif (isset($seoData))
@@ -125,6 +126,8 @@
       tourDetail: @json(route('visitor.tour-detail')),
       participants: @json(route('visitor.participants')),
       payment: @json(route('visitor.payment')),
+      paymentStore: @json(route('visitor.payment.store')),
+      paymentStatusTemplate: @json(route('visitor.payment.show', ['id' => '__ORDER_ID__'])),
       gallery: @json(route('visitor.gallery')),
       companyProfile: @json(route('visitor.company-profile')),
       portalLogin: @json(route('filament.customer.auth.login')),

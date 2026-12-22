@@ -1,6 +1,6 @@
 @extends('layouts.visitor')
 
-@section('title', 'Pembayaran — Renas Tour')
+@section('title', 'Konfirmasi Pesanan — Renas Tour')
 @section('page', 'tours')
 
 @section('content')
@@ -9,7 +9,7 @@
       <section class="daylight-banner" style="padding: 44px 0 38px;">
         <div class="container">
           <h1>Konfirmasi &amp; Pembayaran</h1>
-          <p>Periksa kembali ringkasan info peserta Anda lalu pilih metode pembayaran resmi untuk mengamankan kursi keberangkatan.</p>
+          <p>Periksa kembali ringkasan info peserta Anda lalu buat pesanan untuk melanjutkan ke halaman pembayaran.</p>
           <ol class="pay-steps" aria-label="Tahapan pemesanan">
             <li class="pay-step is-done">
               <a href="{{ route('visitor.participants', ['edit' => 1]) }}" class="pay-step-link">
@@ -19,7 +19,7 @@
             </li>
             <li class="pay-step is-active" aria-current="step">
               <span class="pay-step-num">2</span>
-              <span>Pembayaran</span>
+              <span>Konfirmasi &amp; Bayar</span>
             </li>
           </ol>
         </div>
@@ -28,14 +28,14 @@
       <section class="section" style="padding-top: 38px;">
         <div class="container">
           <div class="pay-layout">
-            <!-- Left: Review Participants & Payment Method -->
+            <!-- Left: Review Participants & Create Order -->
             <form id="v5-pay-form" class="pay-card">
               <section id="v5-pay-review-section" aria-labelledby="v5-pay-review-heading">
                 <div class="pay-review-head">
                   <div>
                     <h2 id="v5-pay-review-heading" class="pay-section-title">Ringkasan Info Pemesan &amp; Peserta</h2>
                     <p class="pay-section-sub" style="margin-bottom: 0;">
-                      Pastikan data pemesan, data peserta, dan kontak sudah benar sebelum melanjutkan pembayaran.
+                      Pastikan data pemesan, data peserta, dan kontak sudah benar sebelum membuat pesanan.
                     </p>
                   </div>
                   <a href="{{ route('visitor.participants', ['edit' => 1]) }}" class="pay-use-my-data-btn" id="v5-edit-participants-link">
@@ -47,7 +47,7 @@
                   <div>
                     <h3 class="pay-missing-title">Info peserta belum dilengkapi</h3>
                     <p class="pay-missing-desc">
-                      Lengkapi data pemesan dan seluruh peserta terlebih dahulu sebelum memilih metode pembayaran.
+                      Lengkapi data pemesan dan seluruh peserta terlebih dahulu sebelum membuat pesanan.
                     </p>
                   </div>
                   <a href="{{ route('visitor.participants') }}" class="btn btn-gold pay-missing-cta">
@@ -68,30 +68,16 @@
                 </div>
               </section>
 
-              <hr style="border: none; border-top: 1px solid var(--border); margin: 28px 0;" />
+              @if (! $midtrans['is_configured'])
+                <div id="v5-payment-unavailable" class="pay-feedback pay-feedback--info" style="margin-top: 24px; margin-bottom: 0;" role="status">
+                  Layanan pembayaran online sedang tidak tersedia untuk sementara waktu. Silakan hubungi tim kami atau coba beberapa saat lagi.
+                </div>
+              @endif
 
-              <h2 class="pay-section-title" style="margin-bottom: 14px;">Metode Pembayaran</h2>
-              <div class="pay-method-grid">
-                <label class="pay-method-opt">
-                  <input type="radio" name="v5-pay" value="BCA Virtual Account" checked />
-                  <span><strong style="display: block; font-size: 0.92rem; color: var(--twilight);">BCA Virtual Account</strong><small style="color: var(--ink-muted);">Verifikasi otomatis</small></span>
-                </label>
-                <label class="pay-method-opt">
-                  <input type="radio" name="v5-pay" value="Mandiri Virtual Account" />
-                  <span><strong style="display: block; font-size: 0.92rem; color: var(--twilight);">Mandiri Virtual Account</strong><small style="color: var(--ink-muted);">Livin' &amp; ATM</small></span>
-                </label>
-                <label class="pay-method-opt">
-                  <input type="radio" name="v5-pay" value="QRIS" />
-                  <span><strong style="display: block; font-size: 0.92rem; color: var(--twilight);">QRIS</strong><small style="color: var(--ink-muted);">Bank &amp; E-Wallet</small></span>
-                </label>
-                <label class="pay-method-opt">
-                  <input type="radio" name="v5-pay" value="Kartu Kredit Visa / Mastercard" />
-                  <span><strong style="display: block; font-size: 0.92rem; color: var(--twilight);">Kartu Kredit</strong><small style="color: var(--ink-muted);">Visa &amp; Mastercard</small></span>
-                </label>
-              </div>
+              <div id="v5-pay-feedback" class="pay-feedback pay-feedback--error" role="alert" hidden></div>
 
               <div class="pay-actions">
-                <button type="submit" id="v5-pay-submit-btn" class="btn btn-gold" style="flex: 1; padding: 15px 24px;" disabled>Konfirmasi &amp; Bayar</button>
+                <button type="submit" id="v5-pay-submit-btn" class="btn btn-gold" style="flex: 1; padding: 15px 24px;" disabled>Buat Pesanan</button>
                 <a href="{{ route('visitor.participants', ['edit' => 1]) }}" class="btn btn-outline">Kembali ke Info Peserta</a>
               </div>
             </form>
@@ -131,21 +117,6 @@
         </div>
       </section>
     </main>
-
-    <!-- Static Confirmation Modal -->
-    <div class="modal-bg" id="v5-pay-modal" role="dialog" aria-modal="true">
-      <div class="modal-card" style="max-width: 460px; text-align: center;">
-        <div class="modal-body" style="padding: 36px 26px;">
-          <div style="width: 60px; height: 60px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-hover); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; font-size: 1.5rem;">&#10003;</div>
-          <h3 style="color: var(--twilight); font-size: 1.32rem; margin-bottom: 8px;">Pemesanan Tercatat</h3>
-          <p id="v5-pay-msg" style="margin-bottom: 18px;">Instruksi pembayaran telah disiapkan (tampilan statis).</p>
-          <div style="background: var(--pearl); border-radius: 12px; padding: 12px; margin-bottom: 22px; font-size: 0.9rem;">
-            Kode Booking: <strong style="color: var(--azure);">RNS-V5-3108</strong>
-          </div>
-          <a href="{{ route('visitor.home') }}" class="btn btn-azure" style="width: 100%;">Kembali ke Home</a>
-        </div>
-      </div>
-    </div>
   @else
     <main class="pay-locked-main" inert aria-hidden="true">
       <section class="daylight-banner" style="padding: 44px 0 38px;">
@@ -176,15 +147,21 @@
     <script>
       (function initV5Pay() {
         const customerProfile = {{ Js::from($customerProfile ?? ['name' => '', 'email' => '']) }};
+        const midtransConfig = {{ Js::from([
+          'isConfigured' => $midtrans['is_configured'],
+        ]) }};
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
         const missingAlert = document.getElementById('v5-pay-missing-participants');
         const reviewContent = document.getElementById('v5-pay-review-content');
         const reviewBooker = document.getElementById('v5-review-booker');
         const reviewParticipants = document.getElementById('v5-review-participants');
         const reviewParticipantsTitle = document.getElementById('v5-review-participants-title');
+        const feedbackEl = document.getElementById('v5-pay-feedback');
         const submitBtn = document.getElementById('v5-pay-submit-btn');
         const form = document.getElementById('v5-pay-form');
-        const modal = document.getElementById('v5-pay-modal');
-        const msg = document.getElementById('v5-pay-msg');
+
+        let isSubmitting = false;
 
         function escapePayHtml(value) {
           return String(value ?? '')
@@ -193,6 +170,31 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
+        }
+
+        function showFeedback(message) {
+          if (!feedbackEl) {
+            return;
+          }
+          feedbackEl.textContent = message;
+          feedbackEl.hidden = false;
+        }
+
+        function clearFeedback() {
+          if (!feedbackEl) {
+            return;
+          }
+          feedbackEl.textContent = '';
+          feedbackEl.hidden = true;
+        }
+
+        function setSubmittingState(submitting) {
+          isSubmitting = submitting;
+          if (!submitBtn) {
+            return;
+          }
+          submitBtn.disabled = submitting || !hasCompletedParticipants;
+          submitBtn.textContent = submitting ? 'Membuat Pesanan...' : 'Buat Pesanan';
         }
 
         let savedBooking = null;
@@ -284,27 +286,89 @@
         }
 
         if (form) {
-          form.addEventListener('submit', (e) => {
-            e.preventDefault();
+          form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            if (isSubmitting) {
+              return;
+            }
+
+            clearFeedback();
 
             if (!hasCompletedParticipants) {
               window.location.href = window.RENAS_ROUTES.participants;
               return;
             }
 
-            const bookerName = (savedBooking && savedBooking.booker && savedBooking.booker.name)
-              ? savedBooking.booker.name
-              : (customerProfile.name || 'Customer');
-            const method = document.querySelector('input[name="v5-pay"]:checked')?.value || 'BCA Virtual Account';
-            msg.textContent = `Terima kasih, ${bookerName}. Data ${participants.length} peserta telah dikonfirmasi dan instruksi pembayaran via ${method} telah disiapkan (simulasi statis).`;
-            modal.classList.add('open');
-          });
-        }
+            if (!savedBooking || !savedBooking.tourId) {
+              showFeedback('Paket tour belum dipilih. Silakan pilih paket tour dari halaman Daftar Tour terlebih dahulu.');
+              return;
+            }
 
-        if (modal) {
-          modal.addEventListener('click', (e) => {
-            if (e.target === modal) {
-              modal.classList.remove('open');
+            if (!midtransConfig.isConfigured) {
+              showFeedback('Layanan pembayaran online sedang tidak tersedia untuk sementara waktu. Silakan coba beberapa saat lagi.');
+              return;
+            }
+
+            const booker = savedBooking.booker || {};
+            const payload = {
+              tour_id: Number(savedBooking.tourId),
+              tour_variant_id: savedBooking.variantId ? Number(savedBooking.variantId) : null,
+              total_adult: Number(savedBooking.adults || 0),
+              total_child: Number(savedBooking.children || 0),
+              booker: {
+                name: String(booker.name || customerProfile.name || '').trim(),
+                email: String(booker.email || customerProfile.email || '').trim(),
+                phone: String(booker.phone || customerProfile.phone || '').trim(),
+                note: booker.note ? String(booker.note).trim() : null,
+              },
+              participants: participants.map((participant) => ({
+                type: participant.type === 'child' ? 'child' : 'adult',
+                name: String(participant.name || '').trim(),
+                email: participant.email ? String(participant.email).trim() : null,
+                phone: participant.phone ? String(participant.phone).trim() : null,
+                gender: String(participant.gender || '').trim(),
+                birth_date: String(participant.birth_date || '').trim(),
+              })),
+            };
+
+            setSubmittingState(true);
+
+            try {
+              const response = await fetch(window.RENAS_ROUTES.paymentStore, {
+                method: 'POST',
+                headers: {
+                  Accept: 'application/json',
+                  'Content-Type': 'application/json',
+                  'X-CSRF-TOKEN': csrfToken,
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify(payload),
+              });
+
+              const json = await response.json().catch(() => null);
+
+              if (!response.ok || !json || !json.data || !json.data.make_payment_url) {
+                const firstValidationError = json && json.errors
+                  ? Object.values(json.errors).flat().find(Boolean)
+                  : null;
+                showFeedback(
+                  firstValidationError
+                  || (json && json.message)
+                  || 'Gagal membuat pesanan. Silakan periksa data Anda dan coba kembali.'
+                );
+                setSubmittingState(false);
+                return;
+              }
+
+              try {
+                sessionStorage.removeItem('renasV5Booking');
+              } catch (e) {}
+
+              window.location.href = json.data.make_payment_url;
+            } catch (e) {
+              showFeedback('Terjadi gangguan jaringan saat menghubungi server. Silakan coba lagi.');
+              setSubmittingState(false);
             }
           });
         }

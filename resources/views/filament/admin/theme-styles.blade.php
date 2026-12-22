@@ -17,5 +17,14 @@
         }
     }
 
+    .fi-panel-admin .rt-inline-status-affix .fi-in-text-affixed {
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .fi-panel-admin .rt-inline-status-affix .fi-in-text-affixed-content {
+        flex: 0 1 auto;
+    }
+
 @include('filament.partials.change-password-widget-styles')
 </style>

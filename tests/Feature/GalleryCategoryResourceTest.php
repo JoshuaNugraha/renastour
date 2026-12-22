@@ -146,23 +146,23 @@ class GalleryCategoryResourceTest extends TestCase
         Livewire::test(ListGalleryCategories::class)
             ->assertOk()
             ->assertCanSeeTableRecords($seededCategories)
-            ->searchTable('Singapore')
-            ->assertCanSeeTableRecords($seededCategories->where('slug', 'singapore'))
-            ->assertCanNotSeeTableRecords($seededCategories->where('slug', '!=', 'singapore'));
+            ->searchTable('Dubai')
+            ->assertCanSeeTableRecords($seededCategories->where('slug', 'dubai'))
+            ->assertCanNotSeeTableRecords($seededCategories->where('slug', '!=', 'dubai'));
 
-        $coverUpload = UploadedFile::fake()->image('japan-cover.jpg', 1200, 630);
+        $coverUpload = UploadedFile::fake()->image('korea-cover.jpg', 1200, 630);
 
         Livewire::test(CreateGalleryCategory::class)
             ->assertOk()
             ->assertSchemaComponentDoesNotExist('seo.title')
             ->assertSchemaComponentDoesNotExist('seo.description')
             ->fillForm([
-                'name' => 'Japan',
-                'slug' => 'japan',
+                'name' => 'Korea',
+                'slug' => 'korea',
                 'sequence' => 5,
-                'description' => 'Dokumentasi musim sakura dan destinasi ikonik Jepang bersama Renas Tour.',
+                'description' => 'Dokumentasi musim gugur dan destinasi ikonik Korea bersama Renas Tour.',
                 'cover_image' => $coverUpload,
-                'image_alt' => 'Gallery Wisata Jepang Musim Sakura',
+                'image_alt' => 'Gallery Wisata Korea Musim Gugur',
             ])
             ->call('create')
             ->assertHasNoFormErrors()
@@ -171,38 +171,38 @@ class GalleryCategoryResourceTest extends TestCase
 
         $createdCategory = GalleryCategory::query()
             ->with(['media', 'seo'])
-            ->where('slug', 'japan')
+            ->where('slug', 'korea')
             ->firstOrFail();
 
         $coverMedia = $createdCategory->getCoverImageMedia();
         $this->assertNotNull($coverMedia);
         $coverMediaPath = ltrim($coverMedia->getPathRelativeToRoot(), '/');
 
-        $this->assertSame('Japan', $createdCategory->name);
+        $this->assertSame('Korea', $createdCategory->name);
         $this->assertSame(5, $createdCategory->sequence);
         $this->assertSame($user->id, $createdCategory->create_by);
         $this->assertNull($createdCategory->update_by);
-        $this->assertSame('Gallery Wisata Jepang Musim Sakura', $coverMedia->getCustomProperty('alt'));
-        $this->assertSame('Gallery Japan', $createdCategory->seo->title);
-        $this->assertSame('Dokumentasi musim sakura dan destinasi ikonik Jepang bersama Renas Tour.', $createdCategory->seo->description);
+        $this->assertSame('Gallery Wisata Korea Musim Gugur', $coverMedia->getCustomProperty('alt'));
+        $this->assertSame('Gallery Korea', $createdCategory->seo->title);
+        $this->assertSame('Dokumentasi musim gugur dan destinasi ikonik Korea bersama Renas Tour.', $createdCategory->seo->description);
         $this->assertSame(SeoService::DEFAULT_AUTHOR, $createdCategory->seo->author);
         $this->assertSame(SeoRobots::IndexFollow->value, $createdCategory->seo->robots);
         $this->assertSame($coverMediaPath, $createdCategory->seo->image);
-        $this->assertSame(route('visitor.gallery', ['cat' => 'japan']), $createdCategory->seo->getAttributes()['canonical_url']);
+        $this->assertSame(route('visitor.gallery', ['cat' => 'korea']), $createdCategory->seo->getAttributes()['canonical_url']);
         Storage::disk('public')->assertExists($coverMediaPath);
 
-        $replacementCover = UploadedFile::fake()->image('japan-autumn.jpg', 1200, 630);
+        $replacementCover = UploadedFile::fake()->image('korea-taiwan.jpg', 1200, 630);
 
         Livewire::test(EditGalleryCategory::class, ['record' => $createdCategory->id])
             ->assertOk()
             ->assertSchemaComponentDoesNotExist('seo.title')
             ->assertSchemaComponentDoesNotExist('seo.description')
             ->fillForm([
-                'name' => 'Japan & Korea',
-                'slug' => 'japan-korea',
-                'description' => 'Dokumentasi perjalanan musim gugur Jepang dan Korea.',
+                'name' => 'Korea & Taiwan',
+                'slug' => 'korea-taiwan',
+                'description' => 'Dokumentasi perjalanan musim gugur Korea dan Taiwan.',
                 'cover_image' => [$replacementCover],
-                'image_alt' => 'Gallery Musim Gugur Jepang Korea',
+                'image_alt' => 'Gallery Musim Gugur Korea Taiwan',
             ])
             ->call('save')
             ->assertHasNoFormErrors()
@@ -213,14 +213,14 @@ class GalleryCategoryResourceTest extends TestCase
         $this->assertNotNull($replacementMedia);
         $replacementPath = ltrim($replacementMedia->getPathRelativeToRoot(), '/');
 
-        $this->assertSame('Japan & Korea', $createdCategory->name);
-        $this->assertSame('japan-korea', $createdCategory->slug);
+        $this->assertSame('Korea & Taiwan', $createdCategory->name);
+        $this->assertSame('korea-taiwan', $createdCategory->slug);
         $this->assertSame($user->id, $createdCategory->update_by);
-        $this->assertSame('Gallery Japan & Korea', $createdCategory->seo->title);
-        $this->assertSame('Dokumentasi perjalanan musim gugur Jepang dan Korea.', $createdCategory->seo->description);
+        $this->assertSame('Gallery Korea & Taiwan', $createdCategory->seo->title);
+        $this->assertSame('Dokumentasi perjalanan musim gugur Korea dan Taiwan.', $createdCategory->seo->description);
         $this->assertSame($replacementPath, $createdCategory->seo->image);
-        $this->assertSame('Gallery Musim Gugur Jepang Korea', $replacementMedia->getCustomProperty('alt'));
-        $this->assertSame(route('visitor.gallery', ['cat' => 'japan-korea']), $createdCategory->seo->getAttributes()['canonical_url']);
+        $this->assertSame('Gallery Musim Gugur Korea Taiwan', $replacementMedia->getCustomProperty('alt'));
+        $this->assertSame(route('visitor.gallery', ['cat' => 'korea-taiwan']), $createdCategory->seo->getAttributes()['canonical_url']);
         $this->assertDatabaseMissing('media', ['id' => $coverMedia->id]);
         Storage::disk('public')->assertMissing($coverMediaPath);
         Storage::disk('public')->assertExists($replacementPath);

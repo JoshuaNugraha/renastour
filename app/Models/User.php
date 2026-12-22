@@ -13,6 +13,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -74,6 +75,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function hasBackofficeRole(): bool
     {
         return $this->hasAnyRole(UserRole::backofficeRoles());
+    }
+
+    /**
+     * Get the invoices belonging to this customer user.
+     *
+     * @return HasMany<Invoice, $this>
+     */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'user_id');
     }
 
     public function sendEmailVerificationNotification(): void

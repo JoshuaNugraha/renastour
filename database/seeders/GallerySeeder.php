@@ -14,7 +14,7 @@ class GallerySeeder extends Seeder
     ) {}
 
     /**
-     * Seed default gallery items from the static visitor gallery page idempotently.
+     * Seed gallery photos and videos from categorized media folders with Spatie Media and Laravel SEO idempotently.
      */
     public function run(): void
     {

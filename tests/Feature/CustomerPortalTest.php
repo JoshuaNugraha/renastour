@@ -91,7 +91,7 @@ class CustomerPortalTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_authenticated_verified_customer_can_access_portal_without_navigation_menu(): void
+    public function test_authenticated_verified_customer_can_access_portal_with_transaction_navigation_menu(): void
     {
         $portalDomain = (string) config('app.portal_domain');
         $customerUser = User::factory()->customer()->create();
@@ -99,7 +99,9 @@ class CustomerPortalTest extends TestCase
         $response = $this->actingAs($customerUser)->get("http://{$portalDomain}/");
 
         $response->assertOk();
-        $this->assertFalse(Filament::getPanel('customer')->hasNavigation());
+        $this->assertTrue(Filament::getPanel('customer')->hasNavigation());
+        $response->assertSee('Transaksi', false);
+        $response->assertSee("http://{$portalDomain}/transactions", false);
     }
 
     public function test_unverified_customer_cannot_access_portal(): void

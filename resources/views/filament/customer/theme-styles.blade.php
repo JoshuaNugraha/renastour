@@ -192,12 +192,17 @@
         color: var(--rt-twilight);
     }
 
-    /* Authenticated customer topbar polish */
+    /* Authenticated customer topbar and sidebar polish */
     .fi-topbar {
         background: rgba(253, 252, 250, 0.94) !important;
         backdrop-filter: blur(16px);
         border-bottom: 1px solid var(--rt-border) !important;
         box-shadow: var(--rt-shadow-sm) !important;
+    }
+
+    .fi-panel-customer .fi-sidebar {
+        background: var(--rt-surface) !important;
+        border-inline-end: 1px solid var(--rt-border);
     }
 
 @include('filament.partials.change-password-widget-styles')
