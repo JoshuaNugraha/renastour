@@ -131,9 +131,10 @@
       logo: @json(asset('assets/logo.jpg'))
     };
     window.RENAS_SETTINGS = @json($siteSettingPayload ?? []);
+    window.RENAS_AUTH = @json($visitorAuthPayload ?? ['is_customer_authenticated' => false]);
   </script>
   <script src="{{ asset('js/data.js') }}"></script>
-  <script src="{{ asset('js/layout.js') }}"></script>
+  <script src="{{ asset('js/layout.js') }}?v={{ filemtime(public_path('js/layout.js')) }}"></script>
   @stack('scripts')
 </body>
 </html>

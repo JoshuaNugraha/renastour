@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -39,6 +40,35 @@ class VisitorPagesTest extends TestCase
         $response->assertSee($expectedHeading, false);
         $response->assertSee('css/style.css', false);
         $response->assertSee(json_encode(route('filament.customer.auth.login')), false);
+        $response->assertSee('window.RENAS_AUTH = {"is_customer_authenticated":false};', false);
+    }
+
+    public function test_visitor_navbar_marks_verified_customer_as_authenticated_and_non_customers_as_guest(): void
+    {
+        $mainDomain = (string) config('app.domain');
+        $verifiedCustomer = User::factory()->customer()->create();
+        $unverifiedCustomer = User::factory()->customer()->unverified()->create();
+        $adminUser = User::factory()->admin()->create();
+
+        $this->actingAs($verifiedCustomer)
+            ->get("http://{$mainDomain}/")
+            ->assertOk()
+            ->assertSee('window.RENAS_AUTH = {"is_customer_authenticated":true};', false);
+
+        $this->actingAs($verifiedCustomer)
+            ->get("http://{$mainDomain}/participants")
+            ->assertOk()
+            ->assertSee('window.RENAS_AUTH = {"is_customer_authenticated":true};', false);
+
+        $this->actingAs($unverifiedCustomer)
+            ->get("http://{$mainDomain}/")
+            ->assertOk()
+            ->assertSee('window.RENAS_AUTH = {"is_customer_authenticated":false};', false);
+
+        $this->actingAs($adminUser)
+            ->get("http://{$mainDomain}/")
+            ->assertOk()
+            ->assertSee('window.RENAS_AUTH = {"is_customer_authenticated":false};', false);
     }
 
     public function test_visitor_routes_return_404_on_admin_subdomain(): void
